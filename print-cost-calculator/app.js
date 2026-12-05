@@ -118,7 +118,9 @@
     const pageFeedLength = orientation === 'portrait' ? canvas.height : canvas.width;
     const usedFeedLength = Math.max(0, feedEnd - feedStart);
     const photoPrice = usedFeedLength / pageFeedLength * BASE_PRICES.photo;
-    const autoPrice = isBlank ? 0 : (printMode === 'photo' ? photoPrice : priceForTier(tier));
+    // Round photo-paper charges upward to the next available IDR 500 denomination.
+    const roundedPhotoPrice = Math.ceil(photoPrice / 500) * 500;
+    const autoPrice = isBlank ? 0 : (printMode === 'photo' ? roundedPhotoPrice : priceForTier(tier));
     const price = autoPrice;
     const pct = n => (n/total*100).toFixed(1)+'%';
     $('coverage').textContent=(inkCoverage*100).toFixed(1)+'%';
