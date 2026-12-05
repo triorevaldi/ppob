@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PPOB</title>
-  <link rel="stylesheet" href="css/style.css?v=1.2.2">
+  <link rel="stylesheet" href="css/style.css?v=1.3.0">
 </head>
 <body>
   <aside class="sidebar" id="sidebar">
@@ -15,7 +15,7 @@
       <button class="nav-item" id="be" title="Expense Manager"><span class="nav-icon">↘</span><span class="nav-label">Expense Manager</span></button>
       <button class="nav-item" id="bsub" title="Subscription Bills"><span class="nav-icon">▤</span><span class="nav-label">Subscription Bills</span></button>
       <button class="nav-item" id="bs" title="Stock Manager"><span class="nav-icon">▣</span><span class="nav-label">Stock Manager</span></button>
-      <button class="nav-item" id="bmisc" title="Miscellaneous"><span class="nav-icon">▦</span><span class="nav-label">Miscellaneous</span></button>
+      <button class="nav-item" id="btools" title="Tools"><span class="nav-icon">▦</span><span class="nav-label">Tools</span></button>
     </nav>
     <button class="collapse-button" id="toggleSidebar" title="Collapse sidebar" aria-label="Collapse sidebar">‹</button>
   </aside>
@@ -126,13 +126,24 @@
         <p class="muted" id="stockFlowHelp">For a new item, enter the purchased quantity, total purchase cost, and current remaining stock.</p><div id="stockTable"></div></section>
       </div>
 
+      <div id="tools" hidden>
+        <h1>Tools</h1>
+        <p class="muted">Open one of the workshop tools.</p>
+        <div class="tools-app-grid">
+          <button type="button" class="tool-app" id="toolMisc"><span class="tool-app-icon calendar-icon" aria-hidden="true">▦</span><span class="tool-app-label">Miscellaneous</span></button>
+          <a class="tool-app" href="print-cost-calculator/"><span class="tool-app-icon paper-icon" aria-hidden="true">▤</span><span class="tool-app-label">A4 Print Cost Calculator</span></a>
+          <a class="tool-app" href="subscription-printout/"><span class="tool-app-icon printer-icon" aria-hidden="true">▣</span><span class="tool-app-label">Subscription Printout</span></a>
+        </div>
+      </div>
+
       <div id="miscellaneous" hidden>
+        <button type="button" class="tools-back-link" id="backToTools">← Back to Tools</button>
         <div class="misc-heading"><div><h1>Miscellaneous</h1><p class="muted">Calendar markers for tracking important dates.</p></div><label class="misc-month-count">Months to display<select id="miscMonthCount"><option value="3">3 months</option><option value="6">6 months</option><option value="9">9 months</option><option value="12">12 months</option></select></label></div>
         <div id="miscCalendar" class="misc-calendar-grid"></div>
         <dialog id="miscDateDialog" class="misc-date-dialog"><div class="misc-dialog-head"><div><h2 id="miscDateTitle">Mark date</h2><p class="muted">Choose a background color for this date.</p></div><button type="button" id="closeMiscDateDialog" aria-label="Close">×</button></div><div class="misc-mark-options"><button type="button" class="misc-mark-green" data-mark="green">Green</button><button type="button" class="misc-mark-red" data-mark="red">Red</button><button type="button" class="misc-mark-clear" data-mark="clear">Clear mark</button></div></dialog>
       </div>
     </main>
   </div>
-  <script src="js/app.js?v=20261028-subscription-layout-1"></script>
+  <script src="js/app.js?v=20261205-tools-integration-1"></script>
 </body>
 </html>
