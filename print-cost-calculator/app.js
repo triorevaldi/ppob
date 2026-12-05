@@ -96,7 +96,6 @@
     const occupancy = occupied/total;
     const inkCoverage = inkSum/total;
     const density = occupied ? printedInkSum/occupied : 0;
-    // Pricing is based on occupied page area only. Ink density remains informational.
     const isBlank = occupied === 0;
     let tier = 'small';
     if (occupancy >= 0.80) tier = 'full';
@@ -105,7 +104,21 @@
     else if (occupancy >= 0.30) tier = 'medium';
     const basePrice = BASE_PRICES[printMode];
     const priceForTier = key => Math.round((basePrice * PRICE_TIERS[key]) / 100) * 100;
-    const autoPrice = isBlank ? 0 : priceForTier(tier);
+
+    // Photo paper is consumed along the printer feed direction, not by page area.
+    // Portrait feeds by image height; landscape feeds by image width. For multiple
+    // objects, use their combined span along that axis (side-by-side objects share
+    // the same feed length; objects in separate rows extend the consumed length).
+    const feedStart = objects.length
+      ? Math.min(...objects.map(o => orientation === 'portrait' ? o.y : o.x))
+      : 0;
+    const feedEnd = objects.length
+      ? Math.max(...objects.map(o => orientation === 'portrait' ? o.y + o.h : o.x + o.w))
+      : 0;
+    const pageFeedLength = orientation === 'portrait' ? canvas.height : canvas.width;
+    const usedFeedLength = Math.max(0, feedEnd - feedStart);
+    const photoPrice = usedFeedLength / pageFeedLength * BASE_PRICES.photo;
+    const autoPrice = isBlank ? 0 : (printMode === 'photo' ? photoPrice : priceForTier(tier));
     const price = autoPrice;
     const pct = n => (n/total*100).toFixed(1)+'%';
     $('coverage').textContent=(inkCoverage*100).toFixed(1)+'%';
@@ -118,7 +131,11 @@
     $('magentaBar').style.width=Math.min(100,mSum/total*100)+'%';
     $('yellowBar').style.width=Math.min(100,ySum/total*100)+'%';
     $('blackBar').style.width=Math.min(100,kSum/total*100)+'%';
-    $('tierName').textContent=(isBlank?'Blank':TIER_LABELS[tier])+' · '+(isBlank?'No printable content':'Automatic by page area')+' · '+(printMode==='photo'?'Photo paper':'Standard color');
+    $('tierName').textContent = isBlank
+      ? 'Blank · No printable content'
+      : printMode === 'photo'
+        ? (orientation === 'portrait' ? 'Photo paper · feed length uses image height' : 'Photo paper · feed length uses image width')
+        : TIER_LABELS[tier] + ' · Standard color by occupied page area';
     $('basePrice').textContent=money(basePrice);
     $('smallPrice').textContent=money(priceForTier('small'));
     $('mediumPrice').textContent=money(priceForTier('medium'));
@@ -126,8 +143,12 @@
     $('largePrice').textContent=money(priceForTier('large'));
     $('fullPrice').textContent=money(priceForTier('full'));
     $('finalPrice').textContent=money(price);
-    $('rawPrice').textContent=isBlank?'Blank page · no print charge':'Automatic estimate based on occupied area';
-    lastAnalysis={occupancy,density,inkCoverage,tier,autoPrice,price,isBlank};
+    $('rawPrice').textContent = isBlank
+      ? 'Blank page · no print charge'
+      : printMode === 'photo'
+        ? 'Used feed length: ' + (usedFeedLength / pageFeedLength * (orientation === 'portrait' ? 297 : 210)).toFixed(1) + ' mm · IDR 10,000 per full feed length'
+        : 'Automatic estimate based on occupied area';
+    lastAnalysis={occupancy,density,inkCoverage,tier,autoPrice,price,isBlank,usedFeedLength};
     setStatus('Analyzed just now · live estimate enabled');
   }
   function addImage(image, name='Pasted image', src=null) {
