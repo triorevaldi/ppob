@@ -247,7 +247,17 @@
   function fitSelectedToPage() {
     const o=getObject(selectedId);if(!o)return;
     const scale=Math.min(canvas.width*.9/o.image.width,canvas.height*.9/o.image.height);
-    o.w=o.image.width*scale;o.h=o.image.height*scale;o.x=(canvas.width-o.w)/2;draw();
+    o.w=o.image.width*scale;o.h=o.image.height*scale;
+    if (orientation === 'portrait') {
+      // Portrait feed direction is vertical: preserve Y and center horizontally.
+      o.y=Math.max(0,Math.min(canvas.height-o.h,o.y));
+      o.x=(canvas.width-o.w)/2;
+    } else {
+      // Landscape feed direction is horizontal: preserve X and center vertically.
+      o.x=Math.max(0,Math.min(canvas.width-o.w,o.x));
+      o.y=(canvas.height-o.h)/2;
+    }
+    draw();
   }
   function printA4Page() {
     const printPage = $('printPage');
