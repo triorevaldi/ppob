@@ -514,7 +514,7 @@ async function importAllData(event){
         income:parsed.income,expenses:parsed.expenses,stock:parsed.stock,
         subscribers:parsed.subscribers,subscriptionBills:parsed.subscriptionBills,
         subscriptionPayments:parsed.subscriptionPayments,recipes:parsed.recipes,
-        miscMarks:parsed.miscMarks
+        miscMarks:parsed.miscMarks===undefined?JSON.parse(localStorage.getItem(MISC_MARKS_KEY)||'{}'):parsed.miscMarks
       },parsed.formatVersion);
       snapshot={...p,customers:validateCustomerMap(JSON.parse(localStorage.getItem('customers')||'{}'))};
       summary='Legacy PPOB backup · Income: '+p.income.length+' · Expenses: '+p.expenses.length+' · Stock items: '+p.stock.length+'. Customer and calendar data not present in this older format will be preserved.';
