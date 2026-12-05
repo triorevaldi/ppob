@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPOB | Billing Form</title>
+    <!-- Materialize CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+</head>
+<body id="paper">
+
+	<div class="row">
+		<div class="col s12 m4 input-section">
+			<form id="billingForm">
+
+				<div class="row">
+					<div class="input-field col s12">
+						<div class="search-wrapper">
+							<i class="material-icons">search</i>
+							<input type="text" id="customerSearch" placeholder="Search customers..." autocomplete="off">
+							<div id="autocompleteList" class="autocomplete-content"></div>
+						</div>
+						<select id="customerSelect" style="display: none;">
+							<option value="" disabled selected>Choose customer</option>
+						</select>
+					</div>
+				</div>
+				
+				<!-- Rest of your form remains the same -->
+				<div class="row">
+					<div class="input-field col s12">
+						<input id="id" type="text" class="validate" required>
+						<label for="id" class="active">ID</label>
+					</div>
+				</div>
+				
+				<div class="row">
+					<div class="input-field col s12">
+						<input id="name" type="text" class="validate" required>
+						<label for="name" class="active">Name</label>
+					</div>
+				</div>
+				
+				<div class="row">
+					<div class="input-field col s12">
+						<input id="bill" type="number" class="validate" required>
+						<label for="bill" class="active">Bill Amount</label>
+					</div>
+				</div>
+				
+				<div class="row">
+					<div class="col s12">
+						<label>Bill Type</label>
+						<div class="row">
+							<p class="col">
+								<label>
+									<input name="billType" type="radio" value="Tagihan Listrik" checked />
+									<span>Electric Bill</span>
+								</label>
+							</p>
+							<p class="col">
+								<label>
+									<input name="billType" type="radio" value="Tagihan PDAM" />
+									<span>Water Tap</span>
+								</label>
+							</p>
+						</div>
+					</div>
+				</div>
+				
+				<div class="row">
+					<div class="col s12">
+						<button class="btn waves-effect waves-light btn-large col s12" type="submit">Submit
+							<i class="material-icons right">send</i>
+						</button>
+						<hr class="col s12"/>
+						<button class="btn waves-effect waves-light blue btn-large col s12" type="button" id="saveCustomer">Save/Update Customer
+							<i class="material-icons right">save</i>
+						</button>
+						<hr class="col s12"/>
+						<div class="customer-data-actions">
+							<button class="btn waves-effect waves-light btn-large teal" type="button" id="exportCustomers">Export <i class="material-icons right">file_download</i></button>
+							<button class="btn waves-effect waves-light btn-large orange darken-1" type="button" id="importCustomers">Import <i class="material-icons right">file_upload</i></button>
+							<input type="file" id="customerImportFile" accept=".json,application/json" hidden>
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
+		
+		<div class="col s12 m8 result-section">
+			<div id="cardsContainer"></div>
+		</div>
+	</div>
+
+    <!-- Card Template (hidden) -->
+    <div class="card-template cardTemplate">
+        <div class="card">
+            <div class="card-content" style="padding: 15px">
+				<i class="remove-item material-icons hide-print">delete_forever</i>
+                <div class="shop-info center">
+                    <strong class="shopName">STaslim Outlet</strong><br>
+                    <span class="billTypeDisplay">Electric Bill</span><br>
+                    <span class="shopAddress">Dusun Kaliadem RT 05/01 Kaliwungu</span><br>
+                    <span class="currentDate">01/01/2023</span>
+                </div>
+                <hr>
+                <div class="row">
+                    <strong class="col s5">ID</strong>: <span class="displayId"></span>
+                </div>
+                <div class="row">
+                    <strong class="col s5">Nama</strong>: <span class="displayName"></span>
+                </div>
+                <div class="row">
+                    <strong class="col s5">Periode</strong>: <span class="displayMonth"></span>
+                </div>
+                <div class="row">
+                    <strong class="col s5">Tagihan</strong>: <span class="displayBill"></span>
+                </div>
+                <div class="row">
+                    <strong class="col s5">Biaya admin</strong>: <span class="displayFee"></span>
+                </div>
+                <div class="row">
+                    <strong class="col s5">Total Tagihan</strong>: <span class="displayTotal"></span>
+                </div>
+                <hr>
+                <div class="card-action center" style="padding: 0">
+                    <p style="font-size: 90%">Simpan struk sebagai bukti pembayaran yang sah
+                    <br>Info layanan:
+                    <br><img src="icon-wa.png" width="20px" style="vertical-align: middle" /> 089603600289 | 085291141967</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Materialize components
+            M.AutoInit();
+            
+            // Load saved customers
+            loadCustomers();
+            
+            // Initialize search functionality
+            const customerSearch = document.getElementById('customerSearch');
+            customerSearch.addEventListener('input', filterCustomers);
+            customerSearch.addEventListener('focus', filterCustomers);
+            
+            // Form submission
+            document.getElementById('billingForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                createNewCard();
+            });
+            
+            // Save customer button
+            document.getElementById('saveCustomer').addEventListener('click', saveCustomer);
+            document.getElementById('exportCustomers').addEventListener('click', exportCustomers);
+            document.getElementById('importCustomers').addEventListener('click', () => document.getElementById('customerImportFile').click());
+            document.getElementById('customerImportFile').addEventListener('change', importCustomers);
+            
+            // Customer select dropdown change
+            document.getElementById('customerSelect').addEventListener('change', function() {
+                const id = this.value;
+                if (id) {
+                    const customers = JSON.parse(localStorage.getItem('customers')) || {};
+                    if (customers[id]) {
+                        document.getElementById('id').value = id;
+                        document.getElementById('name').value = customers[id];
+                        
+                        // Activate the labels
+                        document.querySelector('label[for="id"]').classList.add('active');
+                        document.querySelector('label[for="name"]').classList.add('active');
+                    }
+                }
+            });
+        });
+
+        function loadCustomers() {
+            const customers = JSON.parse(localStorage.getItem('customers')) || {};
+            const select = document.getElementById('customerSelect');
+            
+            // Clear existing options except the first one
+            while (select.options.length > 1) {
+                select.remove(1);
+            }
+            
+            // Store customers in a global variable for searching
+            window.customerList = [];
+            
+            // Add customers to dropdown and to search list
+            for (const id in customers) {
+                const name = customers[id];
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = `${id} - ${name}`;
+                option.setAttribute('data-name', name.toLowerCase());
+                select.appendChild(option);
+                
+                // Add to searchable list
+                window.customerList.push({
+                    id: id,
+                    name: name,
+                    element: option
+                });
+            }
+        }
+
+        function filterCustomers() {
+            const searchTerm = this.value.toLowerCase();
+            const autocompleteList = document.getElementById('autocompleteList');
+            
+            // Clear previous results
+            autocompleteList.innerHTML = '';
+            autocompleteList.style.display = 'none';
+            
+            // Show all options if search is empty
+            if (!searchTerm) {
+                return;
+            }
+            
+            // Filter options
+            const matches = window.customerList.filter(customer => {
+                return customer.name.toLowerCase().includes(searchTerm) || 
+                       customer.id.toLowerCase().includes(searchTerm);
+            });
+            
+            // Display results
+            if (matches.length > 0) {
+                matches.forEach(customer => {
+                    const item = document.createElement('div');
+                    item.className = 'autocomplete-item';
+                    item.textContent = `${customer.id} - ${customer.name}`;
+                    item.addEventListener('click', () => {
+                        document.getElementById('customerSearch').value = `${customer.id} - ${customer.name}`;
+                        document.getElementById('id').value = customer.id;
+                        document.getElementById('name').value = customer.name;
+                        autocompleteList.style.display = 'none';
+                        
+                        // Activate the labels
+                        document.querySelector('label[for="id"]').classList.add('active');
+                        document.querySelector('label[for="name"]').classList.add('active');
+                    });
+                    autocompleteList.appendChild(item);
+                });
+                autocompleteList.style.display = 'block';
+            }
+        }
+
+        function exportCustomers() {
+            const customers = JSON.parse(localStorage.getItem('customers') || '{}');
+            const data = {
+                format: 'subscription-printout-customers',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                customers
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'customers-' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            M.toast({html: 'Customer data exported!', classes: 'green'});
+        }
+
+        async function importCustomers(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                // Supports this app's export format and legacy { "ID": "Name" } JSON maps.
+                const incoming = parsed && parsed.format === 'subscription-printout-customers' ? parsed.customers : parsed;
+                if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+                    throw new Error('JSON must contain a customer object.');
+                }
+                const entries = Object.entries(incoming);
+                if (!entries.length) throw new Error('The JSON file contains no customers.');
+
+                const cleaned = {};
+                for (const [rawId, rawName] of entries) {
+                    const id = String(rawId).trim();
+                    const name = typeof rawName === 'string' ? rawName.trim() : '';
+                    if (!id || !name || ['__proto__', 'constructor', 'prototype'].includes(id)) {
+                        throw new Error('Invalid customer data. Every customer needs a valid ID and name.');
+                    }
+                    cleaned[id] = name;
+                }
+
+                const customers = JSON.parse(localStorage.getItem('customers') || '{}');
+                const conflicts = Object.keys(cleaned).filter(id => Object.prototype.hasOwnProperty.call(customers, id));
+                const message = 'Import ' + Object.keys(cleaned).length + ' customer(s)?\n\n' +
+                    'Existing customers will be kept. Matching IDs will be updated with imported names.\n' +
+                    'New customers: ' + (Object.keys(cleaned).length - conflicts.length) + '\n' +
+                    'Matching IDs to update: ' + conflicts.length;
+                if (!confirm(message)) return;
+
+                localStorage.setItem('customers', JSON.stringify({ ...customers, ...cleaned }));
+                loadCustomers();
+                M.toast({html: Object.keys(cleaned).length + ' customer(s) imported!', classes: 'green'});
+            } catch (error) {
+                M.toast({html: 'Import failed: ' + error.message, classes: 'red'});
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function saveCustomer() {
+            const id = document.getElementById('id').value;
+            const name = document.getElementById('name').value;
+            
+            if (!id || !name) {
+                M.toast({html: 'Harap masukkan ID dan Nama', classes: 'red'});
+                return;
+            }
+            
+            let customers = JSON.parse(localStorage.getItem('customers')) || {};
+            
+            // Check if ID exists and ask for confirmation
+            if (customers.hasOwnProperty(id)) {
+                if (!confirm(`Customer dengan ID ${id} sudah ada. Update data?`)) {
+                    return; // User canceled
+                }
+            }
+            
+            customers[id] = name;
+            localStorage.setItem('customers', JSON.stringify(customers));
+            
+            M.toast({html: 'Customer berhasil disimpan!', classes: 'green'});
+            loadCustomers();
+        }
+
+		document.addEventListener('click', function(ev){
+			var target = ev.target;
+			
+			if (!target.classList.contains('remove-item'))
+				return
+			
+			var card = target.closest('.cardTemplate');
+			var customer =	card.querySelector('.displayName').innerText;
+			var proceed = confirm(`Remove ${customer} from list ?`);
+			
+			if ( proceed )
+				card.remove();
+			
+		})
+        
+        function createNewCard() {
+            // Get form values
+            const id = document.getElementById('id').value;
+            const name = document.getElementById('name').value;
+            const bill = document.getElementById('bill').value * 1;
+            const billType = document.querySelector('input[name="billType"]:checked').value;
+            
+            // Calculate fee (example: 10% of bill)
+            const fee = 'Rp. 0';
+            
+            // Get current date
+            const today = new Date();
+            const months = ['Januari', 'Febuari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const month = months[today.getMonth()];
+            const dd = String(today.getDate()).padStart(2, '0');
+            const yyyy = today.getFullYear();
+            const currentDate = `${dd}-${month}-${yyyy}`;
+            
+            // Clone the card template
+            const template = document.querySelector('.cardTemplate');
+            const newCard = template.cloneNode(true);
+            newCard.classList.remove('card-template');
+            newCard.style.display = 'block';
+            
+            // Update card content
+            newCard.querySelector('.displayId').textContent = id;
+            newCard.querySelector('.displayName').textContent = name;
+            newCard.querySelector('.displayMonth').textContent = month;
+            newCard.querySelector('.displayBill').textContent = 'Rp. '+bill.toLocaleString('ID');
+            newCard.querySelector('.displayFee').textContent = fee;
+            newCard.querySelector('.displayTotal').textContent = 'Rp. '+bill.toLocaleString('ID');
+            newCard.querySelector('.billTypeDisplay').textContent = billType;
+            newCard.querySelector('.currentDate').textContent = currentDate;
+            
+            // Prepend the new card to the container
+            const cardsContainer = document.getElementById('cardsContainer');
+            cardsContainer.prepend(newCard);
+            
+            // Scroll to top of results
+            cardsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+
+<a class="ppob-back-button" href="../" aria-label="Back to PPOB">← Back to PPOB</a>
+</body>
+</html>
