@@ -81,11 +81,7 @@
 							<i class="material-icons right">save</i>
 						</button>
 						<hr class="col s12"/>
-						<div class="customer-data-actions">
-							<button class="btn waves-effect waves-light btn-large teal" type="button" id="exportCustomers">Export <i class="material-icons right">file_download</i></button>
-							<button class="btn waves-effect waves-light btn-large orange darken-1" type="button" id="importCustomers">Import <i class="material-icons right">file_upload</i></button>
-							<input type="file" id="customerImportFile" accept=".json,application/json" hidden>
-						</div>
+<p class="grey-text text-darken-1">Customer records are included in the central PPOB dashboard backup.</p>
 					</div>
 				</div>
 			</form>
@@ -248,67 +244,6 @@
                     autocompleteList.appendChild(item);
                 });
                 autocompleteList.style.display = 'block';
-            }
-        }
-
-        function exportCustomers() {
-            const customers = JSON.parse(localStorage.getItem('customers') || '{}');
-            const data = {
-                format: 'subscription-printout-customers',
-                version: 1,
-                exportedAt: new Date().toISOString(),
-                customers
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'customers-' + new Date().toISOString().slice(0, 10) + '.json';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(url);
-            M.toast({html: 'Customer data exported!', classes: 'green'});
-        }
-
-        async function importCustomers(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            try {
-                const parsed = JSON.parse(await file.text());
-                // Supports this app's export format and legacy { "ID": "Name" } JSON maps.
-                const incoming = parsed && parsed.format === 'subscription-printout-customers' ? parsed.customers : parsed;
-                if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
-                    throw new Error('JSON must contain a customer object.');
-                }
-                const entries = Object.entries(incoming);
-                if (!entries.length) throw new Error('The JSON file contains no customers.');
-
-                const cleaned = {};
-                for (const [rawId, rawName] of entries) {
-                    const id = String(rawId).trim();
-                    const name = typeof rawName === 'string' ? rawName.trim() : '';
-                    if (!id || !name || ['__proto__', 'constructor', 'prototype'].includes(id)) {
-                        throw new Error('Invalid customer data. Every customer needs a valid ID and name.');
-                    }
-                    cleaned[id] = name;
-                }
-
-                const customers = JSON.parse(localStorage.getItem('customers') || '{}');
-                const conflicts = Object.keys(cleaned).filter(id => Object.prototype.hasOwnProperty.call(customers, id));
-                const message = 'Import ' + Object.keys(cleaned).length + ' customer(s)?\n\n' +
-                    'Existing customers will be kept. Matching IDs will be updated with imported names.\n' +
-                    'New customers: ' + (Object.keys(cleaned).length - conflicts.length) + '\n' +
-                    'Matching IDs to update: ' + conflicts.length;
-                if (!confirm(message)) return;
-
-                localStorage.setItem('customers', JSON.stringify({ ...customers, ...cleaned }));
-                loadCustomers();
-                M.toast({html: Object.keys(cleaned).length + ' customer(s) imported!', classes: 'green'});
-            } catch (error) {
-                M.toast({html: 'Import failed: ' + error.message, classes: 'red'});
-            } finally {
-                event.target.value = '';
             }
         }
 
