@@ -459,7 +459,7 @@ th,td {
 .tool-app{display:flex;min-width:0;flex-direction:column;align-items:center;gap:9px;padding:0;border:0;background:transparent;color:inherit;text-align:center;text-decoration:none;cursor:pointer;font:inherit}
 .tool-app-icon{display:grid;place-items:center;width:100px;height:100px;padding:8px;border-radius:22px;color:#fff;font-size:56px;line-height:1;box-shadow:0 4px 12px rgba(16,24,40,.12);transition:transform .16s ease,box-shadow .16s ease}
 .tool-app:hover .tool-app-icon,.tool-app:focus-visible .tool-app-icon{transform:translateY(-3px);box-shadow:0 8px 18px rgba(16,24,40,.18)}
-.calendar-icon{background:linear-gradient(145deg,#0f9f75,#087b61)}.paper-icon{background:linear-gradient(145deg,#3978df,#2456b8)}.printer-icon{background:linear-gradient(145deg,#68758b,#3e4b60)}
+.calendar-icon{background:linear-gradient(145deg,#0f9f75,#087b61)}.paper-icon{background:linear-gradient(145deg,#3978df,#2456b8)}.printer-icon{background:linear-gradient(145deg,#68758b,#3e4b60)}.tool-app-icon .fa{font-size:52px;line-height:1}
 .tool-app-label{max-width:116px;font-size:13px;font-weight:600;line-height:1.35}
 .tools-back-link{margin:0 0 14px;padding:8px 12px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;cursor:pointer}
 @media(max-width:520px){.tools-app-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tool-app-icon{width:min(100px,100%);height:auto;aspect-ratio:1;border-radius:18px;font-size:clamp(38px,12vw,52px)}.tool-app-label{font-size:12px}}
