@@ -1,0 +1,202 @@
+* {
+	box-sizing: border-box;
+}
+
+#paper {
+	overflow: hidden;
+}
+.input-section {
+    padding: 20px;
+}
+
+.result-section {
+    margin-top: 30px;
+}
+
+.shop-info {
+    margin-bottom: 10px;
+}
+
+.card {
+    border: 1px solid #aaa;
+}
+
+.card-template {
+    display: none;
+}
+
+#billingForm {
+	padding-top: 50px
+}
+
+#billingForm .row {
+    margin: auto
+}
+
+#cardsContainer {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    height: 100vh;
+    overflow: auto;
+}
+
+.card-content .row {
+    margin-bottom: 8px;
+}
+
+.search-wrapper {
+    margin: 10px 0;
+    position: relative;
+}
+
+#paper .search-wrapper input {
+    padding-left: 30px;
+    box-sizing: border-box;
+}
+
+.search-wrapper i {
+    position: absolute;
+    left: 3px;
+    top: 11px;
+    color: #26a69a;
+}
+
+.dropdown-content li>span {
+    color: #26a69a;
+    padding: 8px 16px;
+    display: block;
+}
+
+.dropdown-content li:hover {
+    background-color: #f5f5f5;
+}
+
+/* dropdown filter */
+.autocomplete-content {
+    position: absolute;
+    width: 100%;
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 1000;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    display: none;
+}
+
+.autocomplete-item {
+    padding: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+}
+
+.autocomplete-item:hover {
+    background-color: #f5f5f5;
+}
+
+.autocomplete-item.highlight {
+    background-color: #26a69a;
+    color: white;
+}
+
+.remove-item{
+    cursor: pointer;
+    position: absolute;
+    z-index: 2;
+    color: #fff;
+    background: #a00;
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    border-radius: 3px;
+    top: 5px;
+    left: 5px
+}
+
+@media print {
+    .input-section {
+        display: none;
+    }
+
+    #paper {
+        font-size: 11px;
+        .card {
+            margin: auto;
+        }
+    }
+
+    #cardsContainer .row span {
+        font-size: 15px
+    }
+
+    .container {
+        width: calc( 100% - 40px)
+    }
+
+    .result-section {
+        margin: auto;
+        width: 100%;
+    }
+
+    #cardsContainer {
+        height: auto;
+        position: static;
+        width: 100%;
+        height: auto;
+    }
+
+    #paper {
+        width: 297mm;
+        height: 210mm;
+        margin: 0;
+        padding: 0;
+    }
+
+    #cardsContainer {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 5mm;
+        /* space between cards */
+        padding: 1cm 0;
+        /* TOP/BOTTOM, LEFT/RIGHT paper margin */
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        page-break-inside: avoid;
+        overflow: hidden
+    }
+
+    #cardsContainer .card {
+        width: 100%;
+        height: 100%;
+        padding-bottom: 10px';
+		box-sizing: border-box;
+		break-inside: avoid;
+	}
+
+	 .cardTemplate {
+		page-break-inside: avoid;
+	}
+	
+	.hide-print {display: none !important}
+}
+
+/* Customer import/export buttons: avoid nested Materialize column gutters. */
+.customer-data-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 -0.75rem;
+    padding: 0 0.75rem;
+}
+
+.customer-data-actions .btn {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+/* Sticky PPOB return link. */
+.ppob-back-button{position:fixed;left:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;padding:11px 16px;border-radius:10px;background:#182230;color:#fff;font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ppob-back-button:hover{background:#344054;color:#fff}@media print{.ppob-back-button{display:none!important}}
