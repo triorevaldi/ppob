@@ -137,6 +137,10 @@
         ? (orientation === 'portrait' ? 'Photo paper · feed length uses image height' : 'Photo paper · feed length uses image width')
         : TIER_LABELS[tier] + ' · Standard color by occupied page area';
     $('basePrice').textContent=money(basePrice);
+    $('standardPricingTiers').hidden = printMode === 'photo';
+    $('pricingExplanation').textContent = printMode === 'photo'
+      ? 'Photo paper: price = used feed length ÷ full page feed length × IDR 10,000. Portrait uses image height; landscape uses image width.'
+      : 'Standard color pricing is based on occupied page-area tiers. Ink measurements are informational only.';
     $('smallPrice').textContent=money(priceForTier('small'));
     $('mediumPrice').textContent=money(priceForTier('medium'));
     $('mediumLargePrice').textContent=money(priceForTier('medium-large'));
