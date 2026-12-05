@@ -418,40 +418,147 @@ $('closeMiscDateDialog').onclick=()=>$('miscDateDialog').close();
 document.querySelectorAll('[data-mark]').forEach(b=>b.onclick=()=>{if(!miscSelectedDate)return;const mark=b.dataset.mark;if(mark==='clear')delete miscMarks[miscSelectedDate];else miscMarks[miscSelectedDate]=mark;localStorage.setItem(MISC_MARKS_KEY,JSON.stringify(miscMarks));$('miscDateDialog').close();renderMiscCalendar()});
 function show(p){$('dashboard').hidden=p!=='dashboard';$('income').hidden=p!=='income';$('expenses').hidden=p!=='expenses';$('subscriptions').hidden=p!=='subscriptions';$('stock').hidden=p!=='stock';$('tools').hidden=p!=='tools';$('miscellaneous').hidden=p!=='miscellaneous';$('bd').classList.toggle('active',p==='dashboard');$('bi').classList.toggle('active',p==='income');$('be').classList.toggle('active',p==='expenses');$('bsub').classList.toggle('active',p==='subscriptions');$('bs').classList.toggle('active',p==='stock');$('btools').classList.toggle('active',p==='tools'||p==='miscellaneous');if(p==='income')$('date').value=today();if(p==='expenses')$('expenseDate').value=today();if(p==='stock')$('stockDate').value=today();if(p==='subscriptions')renderSubscriptions();if(p==='dashboard')renderDashboard();if(p==='miscellaneous')renderMiscCalendar()}
 
-$('exportData').onclick=()=>{
-  const backup={app:'PPOB',formatVersion:3,exportedAt:new Date().toISOString(),income:incomeData,expenses:expenseData,stock:stockData,subscribers:subscriberData,subscriptionBills,subscriptionPayments,recipes:customRecipes};
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+function downloadJSON(data,filename){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='ppob-backup-'+new Date().toISOString().slice(0,10)+'.json';
-  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  $('backupStatus').textContent='Backup exported. Keep the JSON file somewhere safe.';
-};
-$('importFile').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return;
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportAllData(){
+  const backup={
+    app:'PPOB',
+    formatVersion:4,
+    exportedAt:new Date().toISOString(),
+    data:{
+      ppob:{
+        income:incomeData,
+        expenses:expenseData,
+        stock:stockData,
+        subscribers:subscriberData,
+        subscriptionBills,
+        subscriptionPayments,
+        recipes:customRecipes,
+        miscMarks
+      },
+      subscriptionPrintout:{
+        customers:JSON.parse(localStorage.getItem('customers')||'{}')
+      }
+    }
+  };
+  downloadJSON(backup,'ppob-full-backup-'+new Date().toISOString().slice(0,10)+'.json');
+  $('backupStatus').textContent='Full PPOB backup exported, including Miscellaneous calendar and Subscription Printout customers.';
+}
+function isObject(value){return value!==null&&typeof value==='object'&&!Array.isArray(value)}
+function validateCustomerMap(value){
+  if(!isObject(value))throw new Error('Subscription Printout customer data must be an object.');
+  const cleaned={};
+  for(const [rawId,rawName] of Object.entries(value)){
+    const id=String(rawId).trim(),name=typeof rawName==='string'?rawName.trim():'';
+    if(!id||!name||['__proto__','constructor','prototype'].includes(id))throw new Error('Invalid customer data. Every customer needs a valid ID and name.');
+    cleaned[id]=name;
+  }
+  return cleaned;
+}
+function validatePPOBData(data,version){
+  if(!isObject(data))throw new Error('PPOB backup data is missing or invalid.');
+  const required=['income','expenses','stock'];
+  for(const key of required)if(!Array.isArray(data[key]))throw new Error('Invalid PPOB backup: '+key+' must be an array.');
+  for(const key of ['subscribers','subscriptionBills','subscriptionPayments','recipes']){
+    if(data[key]!==undefined&&!Array.isArray(data[key]))throw new Error('Invalid PPOB backup: '+key+' must be an array.');
+  }
+  if(data.miscMarks!==undefined&&!isObject(data.miscMarks))throw new Error('Invalid PPOB backup: Miscellaneous calendar data must be an object.');
+  return {
+    income:data.income,
+    expenses:data.expenses,
+    stock:data.stock,
+    subscribers:version>=3?(data.subscribers||[]):[],
+    subscriptionBills:version>=3?(data.subscriptionBills||[]):[],
+    subscriptionPayments:version>=3?(data.subscriptionPayments||[]):[],
+    recipes:data.recipes||[],
+    miscMarks:data.miscMarks||{}
+  };
+}
+function writeBackupStorage(snapshot){
+  const entries=[
+    [INCOME_KEY,snapshot.income],
+    [EXPENSE_KEY,snapshot.expenses],
+    [STOCK_KEY,snapshot.stock],
+    [SUBSCRIBER_KEY,snapshot.subscribers],
+    [SUBSCRIPTION_BILL_KEY,snapshot.subscriptionBills],
+    [SUBSCRIPTION_PAYMENT_KEY,snapshot.subscriptionPayments],
+    [RECIPE_KEY,snapshot.recipes],
+    [MISC_MARKS_KEY,snapshot.miscMarks],
+    ['customers',snapshot.customers]
+  ];
+  const previous=entries.map(([key])=>[key,localStorage.getItem(key)]);
+  try{
+    entries.forEach(([key,value])=>localStorage.setItem(key,JSON.stringify(value)));
+  }catch(error){
+    previous.forEach(([key,value])=>{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)});
+    throw error;
+  }
+}
+async function importAllData(event){
+  const file=event.target.files[0];if(!file)return;
   try{
     const parsed=JSON.parse(await file.text());
-    if(!parsed||parsed.app!=='PPOB'||![1,2,3].includes(parsed.formatVersion)||!Array.isArray(parsed.income)||!Array.isArray(parsed.expenses)||!Array.isArray(parsed.stock)||(parsed.subscriptions!==undefined&&!Array.isArray(parsed.subscriptions))||(parsed.subscribers!==undefined&&!Array.isArray(parsed.subscribers))||(parsed.subscriptionBills!==undefined&&!Array.isArray(parsed.subscriptionBills))||(parsed.subscriptionPayments!==undefined&&!Array.isArray(parsed.subscriptionPayments))||(parsed.recipes!==undefined&&!Array.isArray(parsed.recipes)))throw new Error('This file is not a supported PPOB backup.');
-    if(!confirm('Import this backup and replace all current income, expense, stock, and subscription records? This cannot be undone.')){e.target.value='';return}
-    incomeData=parsed.income;expenseData=parsed.expenses;stockData=parsed.stock;subscriberData=parsed.formatVersion>=3?(parsed.subscribers||[]):[];subscriptionBills=parsed.formatVersion>=3?(parsed.subscriptionBills||[]):[];subscriptionPayments=parsed.formatVersion>=3?(parsed.subscriptionPayments||[]):[];customRecipes=parsed.recipes||[];
-    migrateLegacyServicesToCustom();
-    normalizeIncomeRecords();
-    localStorage.setItem(INCOME_KEY,JSON.stringify(incomeData));
-    localStorage.setItem(EXPENSE_KEY,JSON.stringify(expenseData));
-    localStorage.setItem(STOCK_KEY,JSON.stringify(stockData));
-    persistSubscriptions();
-    localStorage.setItem(RECIPE_KEY,JSON.stringify(customRecipes));
-    expenseEditing=stockEditing=null;
-    $('incomeForm').reset();$('expenseForm').reset();$('stockForm').reset();resetSubscriberForm();resetSubscriptionBillForm();$('subscriptionPaymentForm').reset();
-    $('qty').value=$('expenseQty').value=$('stockQty').value=1;
-    $('date').value=$('expenseDate').value=$('stockDate').value=$('subscriptionPaymentDate').value=today();$('subscriptionMonth').value=$('subscriptionBillPeriod').value=monthKey();
-    $('incomeForm').querySelector('button').textContent='Add income';
-    $('expenseForm').querySelector('button').textContent='Add expense';
-    $('stockForm').querySelector('button').textContent='Add stock';
-    renderIncome();renderExpenses();renderStock();renderSubscriptions();renderDashboard();
-    $('backupStatus').textContent='Backup imported successfully.';
+    let snapshot,customerOnly=false,customerMerge=false,summary='';
+    if(parsed&&parsed.app==='PPOB'&&parsed.formatVersion===4){
+      if(!isObject(parsed.data)||!isObject(parsed.data.ppob)||!isObject(parsed.data.subscriptionPrintout))throw new Error('This full PPOB backup is incomplete.');
+      const p=validatePPOBData(parsed.data.ppob,4);
+      const customers=validateCustomerMap(parsed.data.subscriptionPrintout.customers);
+      snapshot={...p,customers};
+      summary='Income: '+p.income.length+' · Expenses: '+p.expenses.length+' · Stock items: '+p.stock.length+' · Subscribers: '+p.subscribers.length+' · Bills: '+p.subscriptionBills.length+' · Payments: '+p.subscriptionPayments.length+' · Calendar marks: '+Object.keys(p.miscMarks).length+' · Printout customers: '+Object.keys(customers).length;
+    }else if(parsed&&parsed.app==='PPOB'&&[1,2,3].includes(parsed.formatVersion)){
+      const p=validatePPOBData({
+        income:parsed.income,expenses:parsed.expenses,stock:parsed.stock,
+        subscribers:parsed.subscribers,subscriptionBills:parsed.subscriptionBills,
+        subscriptionPayments:parsed.subscriptionPayments,recipes:parsed.recipes,
+        miscMarks:parsed.miscMarks
+      },parsed.formatVersion);
+      snapshot={...p,customers:validateCustomerMap(JSON.parse(localStorage.getItem('customers')||'{}'))};
+      summary='Legacy PPOB backup · Income: '+p.income.length+' · Expenses: '+p.expenses.length+' · Stock items: '+p.stock.length+'. Customer and calendar data not present in this older format will be preserved.';
+    }else{
+      const incoming=parsed&&parsed.format==='subscription-printout-customers'?parsed.customers:parsed;
+      snapshot={customers:validateCustomerMap(incoming)};
+      if(!Object.keys(snapshot.customers).length)throw new Error('The JSON file contains no customers.');
+      customerOnly=true;customerMerge=true;
+      const current=validateCustomerMap(JSON.parse(localStorage.getItem('customers')||'{}'));
+      const conflicts=Object.keys(snapshot.customers).filter(id=>Object.prototype.hasOwnProperty.call(current,id));
+      summary='Customer-only import · '+Object.keys(snapshot.customers).length+' incoming customers · '+conflicts.length+' matching IDs will be updated.';
+    }
+    const message=(customerOnly?'Import customer records?':'Restore PPOB backup?')+'\n\n'+summary+'\n\n'+(customerMerge?'Existing customers not included in this file will be kept.':'All included data will replace the current browser data. This cannot be undone.');
+    if(!confirm(message))return;
+    if(customerOnly){
+      const current=validateCustomerMap(JSON.parse(localStorage.getItem('customers')||'{}'));
+      snapshot.customers={...current,...snapshot.customers};
+      localStorage.setItem('customers',JSON.stringify(snapshot.customers));
+      $('backupStatus').textContent='Customer records imported. Existing customers were retained.';
+    }else{
+      writeBackupStorage(snapshot);
+      incomeData=snapshot.income;expenseData=snapshot.expenses;stockData=snapshot.stock;
+      subscriberData=snapshot.subscribers;subscriptionBills=snapshot.subscriptionBills;
+      subscriptionPayments=snapshot.subscriptionPayments;customRecipes=snapshot.recipes;
+      miscMarks=snapshot.miscMarks;
+      migrateLegacyServicesToCustom();normalizeIncomeRecords();
+      localStorage.setItem(INCOME_KEY,JSON.stringify(incomeData));
+      localStorage.setItem(RECIPE_KEY,JSON.stringify(customRecipes));
+      expenseEditing=stockEditing=null;
+      $('incomeForm').reset();$('expenseForm').reset();$('stockForm').reset();resetSubscriberForm();resetSubscriptionBillForm();$('subscriptionPaymentForm').reset();
+      $('qty').value=$('expenseQty').value=$('stockQty').value=1;
+      $('date').value=$('expenseDate').value=$('stockDate').value=$('subscriptionPaymentDate').value=today();
+      $('subscriptionMonth').value=$('subscriptionBillPeriod').value=monthKey();
+      $('incomeForm').querySelector('button').textContent='Add income';
+      $('expenseForm').querySelector('button').textContent='Add expense';
+      $('stockForm').querySelector('button').textContent='Add stock';
+      renderIncome();renderExpenses();renderStock();renderSubscriptions();renderMiscCalendar();renderDashboard();
+      $('backupStatus').textContent='Full PPOB backup restored successfully.';
+    }
   }catch(err){$('backupStatus').textContent=err.message||'Could not read this backup file.'}
-  e.target.value='';
-};
+  event.target.value='';
+}
+$('exportData').onclick=exportAllData;
+$('importFile').onchange=importAllData;
 $('bd').onclick=()=>show('dashboard');$('bi').onclick=()=>show('income');$('be').onclick=()=>show('expenses');$('bsub').onclick=()=>show('subscriptions');$('bs').onclick=()=>show('stock');$('btools').onclick=()=>show('tools');$('toolMisc').onclick=()=>show('miscellaneous');$('backToTools').onclick=()=>show('tools');$('month').onchange=renderDashboard;
 $('toggleSidebar').onclick=()=>{let c=$('sidebar').classList.toggle('collapsed');$('toggleSidebar').textContent=c?'›':'‹';$('toggleSidebar').title=c?'Expand sidebar':'Collapse sidebar';$('toggleSidebar').setAttribute('aria-label',$('toggleSidebar').title)};
 normalizeIncomeRecords();normalizeStockRecords();initIncomeFilters();updateItemControls();renderIncome();renderExpenses();renderStock();renderMiscCalendar();$('subscriptionMonth').value=monthKey();$('subscriptionBillPeriod').value=monthKey();$('subscriptionPaymentDate').value=today();renderSubscriptions();renderDashboard();window.addEventListener('resize',()=>{if(!$('dashboard').hidden)renderFinancialChart($('month').value||monthKey())});
