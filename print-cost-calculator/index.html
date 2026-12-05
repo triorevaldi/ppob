@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f2f5f9">
+<title>A4 Print Cost Calculator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="logo">A4</div><div><h1>Print Cost Calculator</h1><p>Estimate page ink usage before printing</p></div></div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="true">☾ Dark mode</button>
+  </header>
+  <main class="layout">
+    <aside class="control-panel">
+      <section class="control-section">
+        <h2 class="section-title">Page objects</h2>
+        <div class="object-list" id="objectList"><div class="empty">No images yet. Paste or drag an image onto the page to begin.</div></div>
+        <p class="hint">Paste images with Ctrl + V or drag image files onto the page. Select an image on the canvas or in this list. Use keyboard shortcuts to edit the page.</p>
+        <div class="status" id="status" role="status" aria-live="polite">Ready · live estimate enabled</div>
+      </section>
+      <section class="control-section print-settings">
+        <h2 class="section-title">Print settings</h2>
+        <label class="select-wrap print-type-select">Print type
+          <select id="printMode">
+            <option value="standard">Standard color · IDR 3,000</option>
+            <option value="photo">Photo paper · IDR 10,000</option>
+          </select>
+        </label>
+        <div class="price-card">
+          <div class="price-label">Estimated page price</div>
+          <div class="price" id="finalPrice">IDR 0</div>
+          <div class="price-note" id="tierName">Blank · No printable content</div>
+          <div class="price-note" id="rawPrice">Blank page · no print charge</div>
+        </div>
+        <button class="print-page-button" id="printPageButton" type="button">Print A4 Page</button>
+        <p class="hint print-hint">Prints the complete canvas at A4 size. In the print dialog, use A4 paper and 100% / Actual size.</p>
+      </section>
+    </aside>
+    <section class="workspace">
+      <div class="canvas-stage" id="dropZone">
+        <div class="page-shell"><canvas id="page" width="794" height="1123" aria-label="A4 print composition canvas"></canvas></div>
+      </div>
+      <div class="page-meta"><span>Paste <span class="kbd">Ctrl</span> + <span class="kbd">V</span> · Move/resize with mouse · <span class="kbd">Del</span> delete · <span class="kbd">←</span>/<span class="kbd">→</span> rotate · <span class="kbd">F</span> fit · <span class="kbd">R</span> orientation · <span class="kbd">Shift</span> + <span class="kbd">Del</span> clear</span><span id="pageSize">210 × 297 mm</span></div>
+    </section>
+    <aside class="sidebar">
+      <section>
+        <h2 class="section-title">Print analysis</h2>
+        <div class="metric"><span>Estimated ink coverage</span><strong id="coverage">0.0%</strong></div>
+        <div class="metric"><span>Page area occupied</span><strong id="occupiedArea">0.0%</strong></div>
+        <div class="metric"><span>Ink density in printed area</span><strong id="inkDensity">0.0%</strong></div>
+        <div class="bar"><i id="coverageBar"></i></div>
+        <div class="channel-metric"><div class="metric"><span><i class="channel-dot cyan-dot"></i>Cyan (C)</span><strong id="cyan">0.0%</strong></div><div class="channel-bar"><i id="cyanBar"></i></div></div>
+        <div class="channel-metric"><div class="metric"><span><i class="channel-dot magenta-dot"></i>Magenta (M)</span><strong id="magenta">0.0%</strong></div><div class="channel-bar"><i id="magentaBar"></i></div></div>
+        <div class="channel-metric"><div class="metric"><span><i class="channel-dot yellow-dot"></i>Yellow (Y)</span><strong id="yellow">0.0%</strong></div><div class="channel-bar"><i id="yellowBar"></i></div></div>
+        <div class="channel-metric"><div class="metric"><span><i class="channel-dot black-dot"></i>Black (K)</span><strong id="black">0.0%</strong></div><div class="channel-bar"><i id="blackBar"></i></div></div>
+        <p class="hint">Analysis uses the complete page, including white space. Ink measurements are informational, not direct Epson ink-volume readings.</p>
+      </section>
+      <section>
+        <h2 class="section-title">Pricing rules</h2>
+        <div class="metric"><span>Full-page baseline</span><strong id="basePrice">IDR 3,000</strong></div>
+        <div class="metric"><span>Small · below 30%</span><strong id="smallPrice">IDR 1,000</strong></div>
+        <div class="metric"><span>Medium · 30–50%</span><strong id="mediumPrice">IDR 1,500</strong></div>
+        <div class="metric"><span>Medium large · 50–65%</span><strong id="mediumLargePrice">IDR 2,000</strong></div>
+        <div class="metric"><span>Large · 65–80%</span><strong id="largePrice">IDR 2,500</strong></div>
+        <div class="metric"><span>Full A4 · 80–100%</span><strong id="fullPrice">IDR 3,000</strong></div>
+        <p class="hint">Price is determined by occupied page area. Ink measurements are informational only. Photo-paper prices scale proportionally from IDR 10,000.</p>
+      </section>
+    </aside>
+  </main>
+  <p class="footer">A4 Print Cost Calculator · Local browser prototype · Your images stay in this browser session</p>
+</div>
+<div id="printPage" aria-hidden="true"><canvas id="printCanvas"></canvas></div>
+<div class="drop-overlay" id="dropOverlay">Drop images onto the A4 page</div>
+<script src="app.js" defer></script>
+<a class="ppob-back-button" href="../" aria-label="Back to PPOB">← Back to PPOB</a>
+</body>
+</html>
