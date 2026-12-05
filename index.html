@@ -42,7 +42,7 @@
           <div class="chart-wrap"><canvas id="financialChart" aria-label="Income versus expenses for the last 12 months" role="img"></canvas></div>
         </section>
         <div class="sticky-summary dashboard-sticky-bar" id="dashboardStickyBar">
-          <div class="dashboard-backup-actions"><button type="button" id="exportData" class="primary">Export backup (JSON)</button><label class="button-like button secondary" for="importFile">Import backup (JSON)</label><input id="importFile" type="file" accept=".json,application/json" hidden><span id="backupStatus" class="muted" role="status"></span></div>
+          <div class="dashboard-backup-actions"><button type="button" id="exportData" class="primary"><i class="fa fa-download" aria-hidden="true"></i> Export all data</button><label class="button-like button secondary" for="importFile"><i class="fa fa-upload" aria-hidden="true"></i> Import backup</label><input id="importFile" type="file" accept=".json,application/json" hidden><span id="backupStatus" class="muted" role="status">Includes PPOB records, calendar marks and Subscription Printout customers.</span></div>
           <div class="dashboard-month-control"><label for="month">Month</label><input id="month" type="month">
         </div>
 </div>
