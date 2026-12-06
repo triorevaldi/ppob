@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
     <!-- Material Icons -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
     <link href="style.css" rel="stylesheet">
 </head>
 <body id="paper">
@@ -23,9 +25,7 @@
 							<input type="text" id="customerSearch" placeholder="Search customers..." autocomplete="off">
 							<div id="autocompleteList" class="autocomplete-content"></div>
 						</div>
-						<select id="customerSelect" style="display: none;">
-							<option value="" disabled selected>Choose customer</option>
-						</select>
+						<button class="btn blue-grey darken-2 waves-effect waves-light col s12" type="button" id="openCustomerPicker"><i class="material-icons left">people</i>Select Customer</button>
 					</div>
 				</div>
 				
@@ -57,7 +57,7 @@
 						<div class="row">
 							<p class="col">
 								<label>
-									<input name="billType" type="radio" value="Tagihan Listrik" checked />
+									<input name="billType" type="radio" value="Tagihan Listrik" />
 									<span>Electric Bill</span>
 								</label>
 							</p>
@@ -91,6 +91,18 @@
 			<div id="cardsContainer"></div>
 		</div>
 	</div>
+
+    <!-- Saved customer picker modal -->
+    <div id="customerPickerModal" class="customer-picker-modal" aria-hidden="true">
+        <div class="customer-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="customerPickerTitle">
+            <div class="customer-picker-header">
+                <div><h5 id="customerPickerTitle">Select Customer</h5><p class="grey-text">Choose a saved customer to fill the billing form.</p></div>
+                <button type="button" class="customer-picker-close" id="closeCustomerPicker" aria-label="Close">&times;</button>
+            </div>
+            <input type="search" id="customerPickerSearch" placeholder="Search by customer ID or name..." autocomplete="off">
+            <div id="customerPickerList" class="customer-picker-list"></div>
+        </div>
+    </div>
 
     <!-- Card Template (hidden) -->
     <div class="card-template cardTemplate">
@@ -126,7 +138,7 @@
                 <div class="card-action center" style="padding: 0">
                     <p style="font-size: 90%">Simpan struk sebagai bukti pembayaran yang sah
                     <br>Info layanan:
-                    <br><img src="icon-wa.png" width="20px" style="vertical-align: middle" /> 089603600289 | 085291141967</p>
+                    <br><i class="fa fa-whatsapp whatsapp-icon" aria-hidden="true"></i> 089603600289 | 085291141967</p>
                 </div>
             </div>
         </div>
@@ -136,138 +148,145 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Initialize Materialize components
             M.AutoInit();
-            
-            // Load saved customers
             loadCustomers();
-            
-            // Initialize search functionality
             const customerSearch = document.getElementById('customerSearch');
             customerSearch.addEventListener('input', filterCustomers);
             customerSearch.addEventListener('focus', filterCustomers);
-            
-            // Form submission
+            document.getElementById('openCustomerPicker').addEventListener('click', openCustomerPicker);
+            document.getElementById('closeCustomerPicker').addEventListener('click', closeCustomerPicker);
+            document.getElementById('customerPickerSearch').addEventListener('input', renderCustomerPicker);
+            document.getElementById('customerPickerModal').addEventListener('click', function(event) {
+                if (event.target === this) closeCustomerPicker();
+            });
+            document.getElementById('id').addEventListener('input', function() { applyBillTypeFromId(this.value); });
             document.getElementById('billingForm').addEventListener('submit', function(e) {
                 e.preventDefault();
+                if (!document.querySelector('input[name="billType"]:checked')) {
+                    M.toast({html: 'Please choose a bill type.', classes: 'orange'});
+                    return;
+                }
                 createNewCard();
             });
-            
-            // Save customer button
             document.getElementById('saveCustomer').addEventListener('click', saveCustomer);
-            document.getElementById('exportCustomers').addEventListener('click', exportCustomers);
-            document.getElementById('importCustomers').addEventListener('click', () => document.getElementById('customerImportFile').click());
-            document.getElementById('customerImportFile').addEventListener('change', importCustomers);
-            
-            // Customer select dropdown change
-            document.getElementById('customerSelect').addEventListener('change', function() {
-                const id = this.value;
-                if (id) {
-                    const customers = JSON.parse(localStorage.getItem('customers')) || {};
-                    if (customers[id]) {
-                        document.getElementById('id').value = id;
-                        document.getElementById('name').value = customers[id];
-                        
-                        // Activate the labels
-                        document.querySelector('label[for="id"]').classList.add('active');
-                        document.querySelector('label[for="name"]').classList.add('active');
-                    }
-                }
-            });
+            document.addEventListener('keydown', function(event) { if (event.key === 'Escape') closeCustomerPicker(); });
         });
 
         function loadCustomers() {
             const customers = JSON.parse(localStorage.getItem('customers')) || {};
-            const select = document.getElementById('customerSelect');
-            
-            // Clear existing options except the first one
-            while (select.options.length > 1) {
-                select.remove(1);
+            window.customerList = Object.entries(customers).map(([id, name]) => ({id: String(id), name: String(name)}))
+                .sort((a, b) => a.name.localeCompare(b.name));
+            renderCustomerPicker();
+        }
+
+        function getSubmittedCustomerIds() {
+            return new Set(Array.from(document.querySelectorAll('#cardsContainer .generated-bill-card')).map(card => card.dataset.customerId));
+        }
+
+        function filterAvailableCustomers(searchTerm = '') {
+            const submittedIds = getSubmittedCustomerIds();
+            const term = searchTerm.trim().toLocaleLowerCase();
+            return (window.customerList || []).filter(customer => !submittedIds.has(customer.id) &&
+                (!term || customer.name.toLocaleLowerCase().includes(term) || customer.id.toLocaleLowerCase().includes(term)));
+        }
+
+        function renderCustomerPicker() {
+            const list = document.getElementById('customerPickerList');
+            if (!list) return;
+            const search = document.getElementById('customerPickerSearch');
+            const matches = filterAvailableCustomers(search ? search.value : '');
+            list.innerHTML = '';
+            if (!matches.length) {
+                const empty = document.createElement('p');
+                empty.className = 'customer-picker-empty grey-text';
+                empty.textContent = window.customerList && window.customerList.length
+                    ? 'No available customers match this search. Customers already added to the printout are hidden.'
+                    : 'No saved customers yet. Save a customer from the form first.';
+                list.appendChild(empty);
+                return;
             }
-            
-            // Store customers in a global variable for searching
-            window.customerList = [];
-            
-            // Add customers to dropdown and to search list
-            for (const id in customers) {
-                const name = customers[id];
-                const option = document.createElement('option');
-                option.value = id;
-                option.textContent = `${id} - ${name}`;
-                option.setAttribute('data-name', name.toLowerCase());
-                select.appendChild(option);
-                
-                // Add to searchable list
-                window.customerList.push({
-                    id: id,
-                    name: name,
-                    element: option
-                });
-            }
+            matches.forEach(customer => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'customer-picker-card';
+                const name = document.createElement('strong');
+                name.textContent = customer.name;
+                const id = document.createElement('span');
+                id.textContent = customer.id;
+                card.append(name, id);
+                card.addEventListener('click', () => { fillCustomer(customer); closeCustomerPicker(); });
+                list.appendChild(card);
+            });
+        }
+
+        function openCustomerPicker() {
+            const modal = document.getElementById('customerPickerModal');
+            document.getElementById('customerPickerSearch').value = '';
+            renderCustomerPicker();
+            modal.classList.add('is-open');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('customer-picker-open');
+            document.getElementById('customerPickerSearch').focus();
+        }
+
+        function closeCustomerPicker() {
+            const modal = document.getElementById('customerPickerModal');
+            if (!modal) return;
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('customer-picker-open');
+        }
+
+        function fillCustomer(customer) {
+            document.getElementById('customerSearch').value = customer.id + ' - ' + customer.name;
+            document.getElementById('id').value = customer.id;
+            document.getElementById('name').value = customer.name;
+            document.querySelector('label[for="id"]').classList.add('active');
+            document.querySelector('label[for="name"]').classList.add('active');
+            applyBillTypeFromId(customer.id);
+            document.getElementById('autocompleteList').style.display = 'none';
+        }
+
+        function applyBillTypeFromId(value) {
+            const id = String(value || '').trim();
+            let billType = null;
+            if (id.startsWith('101')) billType = 'Tagihan PDAM';
+            else if (id.startsWith('525')) billType = 'Tagihan Listrik';
+            document.querySelectorAll('input[name="billType"]').forEach(input => {
+                input.checked = billType !== null && input.value === billType;
+            });
+            return billType;
         }
 
         function filterCustomers() {
-            const searchTerm = this.value.toLowerCase();
+            const searchTerm = this.value.toLocaleLowerCase();
             const autocompleteList = document.getElementById('autocompleteList');
-            
-            // Clear previous results
             autocompleteList.innerHTML = '';
             autocompleteList.style.display = 'none';
-            
-            // Show all options if search is empty
-            if (!searchTerm) {
-                return;
-            }
-            
-            // Filter options
-            const matches = window.customerList.filter(customer => {
-                return customer.name.toLowerCase().includes(searchTerm) || 
-                       customer.id.toLowerCase().includes(searchTerm);
+            if (!searchTerm) return;
+            const matches = filterAvailableCustomers(searchTerm);
+            matches.forEach(customer => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.textContent = customer.id + ' - ' + customer.name;
+                item.addEventListener('click', () => fillCustomer(customer));
+                autocompleteList.appendChild(item);
             });
-            
-            // Display results
-            if (matches.length > 0) {
-                matches.forEach(customer => {
-                    const item = document.createElement('div');
-                    item.className = 'autocomplete-item';
-                    item.textContent = `${customer.id} - ${customer.name}`;
-                    item.addEventListener('click', () => {
-                        document.getElementById('customerSearch').value = `${customer.id} - ${customer.name}`;
-                        document.getElementById('id').value = customer.id;
-                        document.getElementById('name').value = customer.name;
-                        autocompleteList.style.display = 'none';
-                        
-                        // Activate the labels
-                        document.querySelector('label[for="id"]').classList.add('active');
-                        document.querySelector('label[for="name"]').classList.add('active');
-                    });
-                    autocompleteList.appendChild(item);
-                });
-                autocompleteList.style.display = 'block';
-            }
+            if (matches.length) autocompleteList.style.display = 'block';
         }
 
         function saveCustomer() {
-            const id = document.getElementById('id').value;
-            const name = document.getElementById('name').value;
-            
+            const id = document.getElementById('id').value.trim();
+            const name = document.getElementById('name').value.trim();
             if (!id || !name) {
                 M.toast({html: 'Harap masukkan ID dan Nama', classes: 'red'});
                 return;
             }
-            
             let customers = JSON.parse(localStorage.getItem('customers')) || {};
-            
-            // Check if ID exists and ask for confirmation
-            if (customers.hasOwnProperty(id)) {
-                if (!confirm(`Customer dengan ID ${id} sudah ada. Update data?`)) {
-                    return; // User canceled
-                }
-            }
-            
+            if (Object.prototype.hasOwnProperty.call(customers, id) &&
+                !confirm('Customer dengan ID ' + id + ' sudah ada. Update data?')) return;
             customers[id] = name;
             localStorage.setItem('customers', JSON.stringify(customers));
-            
             M.toast({html: 'Customer berhasil disimpan!', classes: 'green'});
             loadCustomers();
         }
@@ -292,7 +311,9 @@
             const id = document.getElementById('id').value;
             const name = document.getElementById('name').value;
             const bill = document.getElementById('bill').value * 1;
-            const billType = document.querySelector('input[name="billType"]:checked').value;
+            const selectedBillType = document.querySelector('input[name="billType"]:checked');
+            if (!selectedBillType) { M.toast({html: 'Please choose a bill type.', classes: 'orange'}); return; }
+            const billType = selectedBillType.value;
             
             // Calculate fee (example: 10% of bill)
             const fee = 'Rp. 0';
@@ -309,6 +330,8 @@
             const template = document.querySelector('.cardTemplate');
             const newCard = template.cloneNode(true);
             newCard.classList.remove('card-template');
+            newCard.classList.add('generated-bill-card');
+            newCard.dataset.customerId = id;
             newCard.style.display = 'block';
             
             // Update card content
