@@ -199,7 +199,7 @@
 }
 
 /* Sticky PPOB return link. */
-.ppob-back-button{position:fixed;left:18px;top:18px;bottom:auto;z-index:9999;display:inline-flex;align-items:center;padding:11px 16px;border-radius:10px;background:#182230;color:#fff;font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ppob-back-button:hover{background:#344054;color:#fff}@media print{.ppob-back-button{display:none!important}}
+.ppob-back-button{position:fixed;left:18px;bottom:18px;bottom:auto;z-index:9999;display:inline-flex;align-items:center;padding:11px 16px;border-radius:10px;background:#182230;color:#fff;font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ppob-back-button:hover{background:#344054;color:#fff}@media print{.ppob-back-button{display:none!important}}
 
 /* Saved customer picker */
 .customer-picker-modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.58)}
