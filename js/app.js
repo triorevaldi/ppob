@@ -1,7 +1,24 @@
 document.addEventListener('DOMContentLoaded',()=>{
 const INCOME_KEY='ppob.income.v1',EXPENSE_KEY='ppob.expense.v1',STOCK_KEY='ppob.stock.v1',SUBSCRIBER_KEY='ppob.subscribers.v1',SUBSCRIPTION_BILL_KEY='ppob.subscriptionBills.v3',SUBSCRIPTION_PAYMENT_KEY='ppob.subscriptionPayments.v2',RECIPE_KEY='ppob.recipes.v1';
 let incomeData=JSON.parse(localStorage.getItem(INCOME_KEY)||'[]'),expenseData=JSON.parse(localStorage.getItem(EXPENSE_KEY)||'[]'),stockData=JSON.parse(localStorage.getItem(STOCK_KEY)||'[]'),subscriberData=JSON.parse(localStorage.getItem(SUBSCRIBER_KEY)||'[]'),subscriptionBills=JSON.parse(localStorage.getItem(SUBSCRIPTION_BILL_KEY)||'[]'),subscriptionPayments=JSON.parse(localStorage.getItem(SUBSCRIPTION_PAYMENT_KEY)||'[]'),customRecipes=JSON.parse(localStorage.getItem(RECIPE_KEY)||'[]'),expenseEditing=null,stockEditing=null,subscriberEditing=null,subscriptionBillEditing=null,incomeSortDesc=true,expenseSortDesc=true,serviceEditing=null,$=x=>document.getElementById(x),fmt=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n),today=()=>{let d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()},monthKey=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},dateISO=s=>{const v=String(s||'').trim();const parts=v.split(v.includes('/')?'/':'-');if(parts.length!==3)return '';let y,m,d;if(v.includes('/')){d=parts[0];m=parts[1];y=parts[2]}else if(parts[0].length===4){y=parts[0];m=parts[1];d=parts[2]}else{d=parts[0];m=parts[1];y=parts[2]}return String(y)+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')},dateInput=s=>{let iso=dateISO(s);if(!iso)return String(s||'');let p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]},dateDisplay=s=>{let iso=dateISO(s);if(!iso)return String(s||'');let p=iso.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})},recordMonth=r=>dateISO(r.date).slice(0,7),chartFmt=n=>{let a=Math.abs(Number(n)),s=a>=1e9?'b':a>=1e6?'m':a>=1e3?'k':'',v=s?(a/(s==='b'?1e9:s==='m'?1e6:1e3)):a;return (Number.isInteger(v)?v:v.toFixed(1).replace(/\\.0$/,''))+s};
-$('date').value=today();$('expenseDate').value=today();$('stockDate').value=today();$('month').value=monthKey();
+let incomeDateAutoValue='';
+function refreshIncomeDateDefault(force=false){
+  const input=$('date');
+  if(!input)return;
+  const current=input.value.trim();
+  if(force||!current||current===incomeDateAutoValue){
+    input.value=today();
+    incomeDateAutoValue=input.value;
+  }
+}
+refreshIncomeDateDefault(true);
+$('expenseDate').value=today();$('stockDate').value=today();$('month').value=monthKey();
+
+window.addEventListener('focus',()=>refreshIncomeDateDefault());
+window.addEventListener('pageshow',()=>refreshIncomeDateDefault());
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refreshIncomeDateDefault();
+});
 migrateLegacyServicesToCustom();
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -161,6 +178,7 @@ $('incomeYearFilter').onchange=renderIncome;$('incomeMonthFilter').onchange=rend
 $('expenseSort').onclick=()=>{expenseSortDesc=!expenseSortDesc;renderExpenses()};
 $('incomeForm').onsubmit=e=>{
   e.preventDefault();
+  refreshIncomeDateDefault();
   const item=selectedSaleItem();
   if(!item){alert('Enter a product or service name.');return}
   const photoSheetsPerUnit=norm(item)==='photo print'?Number($('photoSheetsPerUnit').value):undefined;
@@ -176,7 +194,7 @@ $('incomeForm').onsubmit=e=>{
   incomeData.push(r);
   localStorage.setItem(INCOME_KEY,JSON.stringify(incomeData));
   localStorage.setItem(STOCK_KEY,JSON.stringify(stockData));
-  e.target.reset();$('qty').value=1;$('date').value=today();$('photoSheetsPerUnit').value='0.5';
+  e.target.reset();$('qty').value=1;refreshIncomeDateDefault(true);$('photoSheetsPerUnit').value='0.5';
   updateItemControls();renderIncome();renderDashboard();renderStock();
 };
 let incomeModalEditingId=null;
