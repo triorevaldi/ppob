@@ -13,6 +13,38 @@
   const analysisCanvas = document.createElement('canvas');
   const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
   const $ = id => document.getElementById(id);
+  const imageUpload = document.createElement('input');
+  imageUpload.type = 'file';
+  imageUpload.accept = 'image/*';
+  imageUpload.hidden = true;
+  document.body.appendChild(imageUpload);
+  let uploadTargetId = null;
+  imageUpload.addEventListener('change', () => {
+    const file = imageUpload.files && imageUpload.files[0];
+    const target = objects.find(o => o.id === uploadTargetId);
+    if (file && target && file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(canvas.width * 0.78 / img.width, canvas.height * 0.78 / img.height, 1);
+        if (target.src && target.src.startsWith('blob:')) URL.revokeObjectURL(target.src);
+        target.image = img;
+        target.src = url;
+        target.name = file.name;
+        target.w = img.width * scale;
+        target.h = img.height * scale;
+        target.x = (canvas.width - target.w) / 2;
+        target.y = (canvas.height - target.h) / 2;
+        selectedId = target.id;
+        draw();
+        setStatus('Image replaced · calculating page estimate');
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); setStatus('Could not load ' + file.name); };
+      img.src = url;
+    }
+    imageUpload.value = '';
+    uploadTargetId = null;
+  });
   let objects = [], selectedId = null, nextId = 1, drag = null, analysisTimer = null, lastAnalysis = null;
   let orientation = 'portrait';
   const money = n => 'IDR ' + Math.round(n).toLocaleString('id-ID');
@@ -61,8 +93,13 @@
       item.className = 'object-item' + (o.id === selectedId ? ' active' : '');
       const thumb = document.createElement('img'); thumb.src = o.src; thumb.alt = '';
       const name = document.createElement('span'); name.className = 'object-name'; name.textContent = o.name || ('Image ' + (i+1));
-      const choose = document.createElement('button'); choose.textContent = 'Select'; choose.addEventListener('click',()=>{selectedId=o.id;draw();});
-      item.append(thumb,name,choose); $('objectList').append(item);
+      const choose = document.createElement('button'); choose.textContent = 'Select'; choose.addEventListener('click',e=>{e.stopPropagation();selectedId=o.id;draw();});
+      item.append(thumb,name,choose);
+      item.addEventListener('click',()=>{selectedId=o.id;draw();uploadTargetId=o.id;imageUpload.value='';imageUpload.click();});
+      item.setAttribute('role','button'); item.setAttribute('tabindex','0');
+      item.setAttribute('aria-label','Tap to replace '+(o.name||('Image '+(i+1))));
+      item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click();}});
+      $('objectList').append(item);
     });
   }
   function scheduleAnalysis() {
