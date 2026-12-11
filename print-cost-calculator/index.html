@@ -43,7 +43,7 @@
       <div class="canvas-stage" id="dropZone">
         <div class="page-shell"><canvas id="page" width="794" height="1123" aria-label="A4 print composition canvas"></canvas></div>
       </div>
-      <div class="page-meta"><span>Paste <span class="kbd">Ctrl</span> + <span class="kbd">V</span> · Move/resize with mouse · <span class="kbd">Del</span> delete · <span class="kbd">←</span>/<span class="kbd">→</span> rotate · <span class="kbd">F</span> fit · <span class="kbd">R</span> orientation · <span class="kbd">Shift</span> + <span class="kbd">Del</span> clear</span><span id="pageSize">210 × 297 mm</span></div>
+      <div class="page-meta"><span>Paste <span class="kbd">Ctrl</span> + <span class="kbd">V</span> · Move/resize with mouse · <span class="kbd">Del</span> delete · <span class="kbd">←</span>/<span class="kbd">→</span> rotate · <span class="kbd">F</span> fit · <span class="kbd">F4</span> image size · <span class="kbd">R</span> orientation · <span class="kbd">Shift</span> + <span class="kbd">Del</span> clear</span><span id="pageSize">210 × 297 mm</span></div>
     </section>
     <aside class="sidebar">
       <section>
@@ -74,6 +74,19 @@
   </main>
   <p class="footer">A4 Print Cost Calculator · Local browser prototype · Your images stay in this browser session</p>
 </div>
+<dialog id="imageSizeDialog" class="image-size-dialog">
+  <form id="imageSizeForm" class="image-size-form">
+    <div class="image-size-heading"><div><h2>Image size</h2><p class="hint">Set the selected image's dimensions.</p></div><button type="button" id="closeImageSizeDialog" aria-label="Close">×</button></div>
+    <div class="image-size-units"><label for="imageSizeUnit">Measurement</label><select id="imageSizeUnit"><option value="percent">% of original size</option><option value="cm">Centimeters (cm)</option></select></div>
+    <div class="image-size-fields">
+      <label>Width <span id="imageWidthUnit">%</span><input id="imageWidth" type="number" min="0.1" step="0.1" required></label>
+      <label>Height <span id="imageHeightUnit">%</span><input id="imageHeight" type="number" min="0.1" step="0.1" required></label>
+    </div>
+    <label class="image-size-lock"><input id="keepAspectRatio" type="checkbox" checked> Keep aspect ratio</label>
+    <p class="hint image-size-note" id="imageSizeOriginal"></p>
+    <div class="image-size-actions"><button type="button" id="cancelImageSize">Cancel</button><button type="submit" class="primary">Apply size</button></div>
+  </form>
+</dialog>
 <div id="printPage" aria-hidden="true"><canvas id="printCanvas"></canvas></div>
 <div class="drop-overlay" id="dropOverlay">Drop images onto the A4 page</div>
 <script src="app.js" defer></script>
