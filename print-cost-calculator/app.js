@@ -37,6 +37,8 @@
         target.image = img;
         target.src = url;
         target.name = file.name;
+        target.originalW = img.width;
+        target.originalH = img.height;
         target.w = img.width * scale;
         target.h = img.height * scale;
         target.x = (canvas.width - target.w) / 2;
@@ -204,7 +206,7 @@
     const maxW=canvas.width*.78, maxH=canvas.height*.78;
     const scale=Math.min(maxW/image.width,maxH/image.height,1);
     const w=Math.max(1,image.width*scale),h=Math.max(1,image.height*scale);
-    const o={id:nextId++,image,name,src:src||image.src,x:(canvas.width-w)/2,y:(canvas.height-h)/2,w,h};
+    const o={id:nextId++,image,name,src:src||image.src,originalW:image.width,originalH:image.height,x:(canvas.width-w)/2,y:(canvas.height-h)/2,w,h};
     objects.push(o); selectedId=o.id; draw(); setStatus('Image added · calculating page estimate');
   }
   function loadFile(file) {
@@ -273,7 +275,7 @@
     t.rotate(direction === 'clockwise' ? Math.PI/2 : -Math.PI/2);
     t.drawImage(o.image,-o.image.width/2,-o.image.height/2);
     const rotated=new Image();
-    rotated.onload=()=>{o.image=rotated;draw();};
+    rotated.onload=()=>{o.image=rotated;[o.originalW,o.originalH]=[o.originalH,o.originalW];draw();};
     rotated.src=temp.toDataURL();
   }
   function clearPageWithConfirmation() {
@@ -302,6 +304,101 @@
     }
     draw();
   }
+  const imageSizeDialog = $('imageSizeDialog');
+  let imageSizeRatio = 1;
+  function currentImageSizeValues() {
+    const o = getObject(selectedId);
+    if (!o) return null;
+    const unit = $('imageSizeUnit').value;
+    const factor = unit === 'cm' ? 2.54 / DPI : 100;
+    const baseW = unit === 'cm' ? 1 : o.originalW;
+    const baseH = unit === 'cm' ? 1 : o.originalH;
+    return {
+      width: unit === 'cm' ? o.w * factor : o.w / baseW * 100,
+      height: unit === 'cm' ? o.h * factor : o.h / baseH * 100
+    };
+  }
+  function updateImageSizeUnitLabels() {
+    const unit = $('imageSizeUnit').value === 'cm' ? 'cm' : '%';
+    $('imageWidthUnit').textContent = unit;
+    $('imageHeightUnit').textContent = unit;
+  }
+  function syncImageSizeFields(changed) {
+    if (!$('keepAspectRatio').checked) return;
+    const unit = $('imageSizeUnit').value;
+    const width = Number($('imageWidth').value);
+    const height = Number($('imageHeight').value);
+    if (changed === 'width' && Number.isFinite(width)) {
+      $('imageHeight').value = (unit === 'cm'
+        ? width / (imageSizeRatio) : width * imageSizeRatio).toFixed(2);
+    } else if (changed === 'height' && Number.isFinite(height)) {
+      $('imageWidth').value = (unit === 'cm'
+        ? height * imageSizeRatio : height / imageSizeRatio).toFixed(2);
+    }
+  }
+  function openImageSizeDialog() {
+    const o = getObject(selectedId);
+    if (!o) { setStatus('Select an image before opening Image size'); return; }
+    imageSizeRatio = o.originalW / o.originalH;
+    $('imageSizeUnit').value = 'percent';
+    $('keepAspectRatio').checked = true;
+    const values = currentImageSizeValues();
+    $('imageWidth').value = values.width.toFixed(2);
+    $('imageHeight').value = values.height.toFixed(2);
+    $('imageSizeOriginal').textContent = 'Original image: ' + o.originalW + ' × ' + o.originalH + ' px';
+    updateImageSizeUnitLabels();
+    imageSizeDialog.showModal();
+    $('imageWidth').focus();
+    $('imageWidth').select();
+  }
+  $('imageSizeUnit').addEventListener('change', () => {
+    const o = getObject(selectedId);
+    if (!o) return;
+    const unit = $('imageSizeUnit').value;
+    const values = currentImageSizeValues();
+    if (unit === 'cm') {
+      $('imageWidth').value = (o.w / DPI * 2.54).toFixed(2);
+      $('imageHeight').value = (o.h / DPI * 2.54).toFixed(2);
+    } else {
+      $('imageWidth').value = (o.w / o.originalW * 100).toFixed(2);
+      $('imageHeight').value = (o.h / o.originalH * 100).toFixed(2);
+    }
+    updateImageSizeUnitLabels();
+  });
+  $('imageWidth').addEventListener('input', () => syncImageSizeFields('width'));
+  $('imageHeight').addEventListener('input', () => syncImageSizeFields('height'));
+  $('keepAspectRatio').addEventListener('change', () => {
+    if ($('keepAspectRatio').checked) syncImageSizeFields('width');
+  });
+  function closeImageSizeDialog() { imageSizeDialog.close(); }
+  $('closeImageSizeDialog').addEventListener('click', closeImageSizeDialog);
+  $('cancelImageSize').addEventListener('click', closeImageSizeDialog);
+  $('imageSizeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const o = getObject(selectedId);
+    if (!o) { closeImageSizeDialog(); return; }
+    let width = Number($('imageWidth').value), height = Number($('imageHeight').value);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      setStatus('Enter valid width and height values greater than zero');
+      return;
+    }
+    if ($('imageSizeUnit').value === 'cm') {
+      width = width / 2.54 * DPI;
+      height = height / 2.54 * DPI;
+    } else {
+      width = o.originalW * width / 100;
+      height = o.originalH * height / 100;
+    }
+    if ($('keepAspectRatio').checked) height = width / imageSizeRatio;
+    o.w = width;
+    o.h = height;
+    o.x = Math.max(0, Math.min(canvas.width - o.w, o.x));
+    o.y = Math.max(0, Math.min(canvas.height - o.h, o.y));
+    draw();
+    closeImageSizeDialog();
+    setStatus('Image size updated · calculating page estimate');
+  });
+
   function printA4Page() {
     const printPage = $('printPage');
     const printCanvas = $('printCanvas');
@@ -358,6 +455,7 @@
   document.addEventListener('keydown',e=>{
     const target=e.target;
     const typing=target && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName));
+    if(e.key === 'F4' && !typing && !e.altKey && !e.ctrlKey && !e.metaKey){e.preventDefault();openImageSizeDialog();return;}
     if(typing || e.altKey || e.ctrlKey || e.metaKey) return;
 
     if(e.key==='Delete' && e.shiftKey){
