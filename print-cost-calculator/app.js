@@ -13,6 +13,12 @@
   const analysisCanvas = document.createElement('canvas');
   const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
   const $ = id => document.getElementById(id);
+  $('uploadImageButton').addEventListener('click', () => $('uploadImageInput').click());
+  $('uploadImageInput').addEventListener('change', e => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(loadFile);
+    e.target.value = '';
+  });
   const imageUpload = document.createElement('input');
   imageUpload.type = 'file';
   imageUpload.accept = 'image/*';
