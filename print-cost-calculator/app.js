@@ -330,7 +330,7 @@
     const height = Number($('imageHeight').value);
     if (changed === 'width' && Number.isFinite(width)) {
       $('imageHeight').value = (unit === 'cm'
-        ? width / (imageSizeRatio) : width * imageSizeRatio).toFixed(2);
+        ? width / imageSizeRatio : width).toFixed(2);
     } else if (changed === 'height' && Number.isFinite(height)) {
       $('imageWidth').value = (unit === 'cm'
         ? height * imageSizeRatio : height / imageSizeRatio).toFixed(2);
@@ -344,7 +344,7 @@
     $('keepAspectRatio').checked = true;
     const values = currentImageSizeValues();
     $('imageWidth').value = values.width.toFixed(2);
-    $('imageHeight').value = values.height.toFixed(2);
+    $('imageHeight').value = $('keepAspectRatio').checked ? values.width.toFixed(2) : values.height.toFixed(2);
     $('imageSizeOriginal').textContent = 'Original image: ' + o.originalW + ' × ' + o.originalH + ' px';
     updateImageSizeUnitLabels();
     imageSizeDialog.showModal();
@@ -355,14 +355,12 @@
     const o = getObject(selectedId);
     if (!o) return;
     const unit = $('imageSizeUnit').value;
-    const values = currentImageSizeValues();
-    if (unit === 'cm') {
-      $('imageWidth').value = (o.w / DPI * 2.54).toFixed(2);
-      $('imageHeight').value = (o.h / DPI * 2.54).toFixed(2);
-    } else {
-      $('imageWidth').value = (o.w / o.originalW * 100).toFixed(2);
-      $('imageHeight').value = (o.h / o.originalH * 100).toFixed(2);
-    }
+    const widthValue = unit === 'cm' ? o.w / DPI * 2.54 : o.w / o.originalW * 100;
+    const heightValue = unit === 'cm'
+      ? ($('keepAspectRatio').checked ? widthValue / imageSizeRatio : o.h / DPI * 2.54)
+      : ($('keepAspectRatio').checked ? widthValue : o.h / o.originalH * 100);
+    $('imageWidth').value = widthValue.toFixed(2);
+    $('imageHeight').value = heightValue.toFixed(2);
     updateImageSizeUnitLabels();
   });
   $('imageWidth').addEventListener('input', () => syncImageSizeFields('width'));
