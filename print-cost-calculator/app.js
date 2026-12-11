@@ -450,6 +450,18 @@
     $('themeToggle').setAttribute('aria-label',light?'Switch to dark theme':'Switch to light theme');
     $('themeToggle').setAttribute('aria-pressed',String(light));
   });
+  // Capture F4 at the window level so browser/page controls or other handlers
+  // cannot prevent the image-size shortcut from reaching the calculator handler.
+  window.addEventListener('keydown', e => {
+    const isF4 = e.key === 'F4' || e.code === 'F4' || e.keyCode === 115;
+    const target = e.target;
+    const typing = target && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName));
+    if (!isF4 || typing || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!imageSizeDialog.open) openImageSizeDialog();
+  }, true);
+
   document.addEventListener('keydown',e=>{
     const target=e.target;
     const typing=target && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName));
