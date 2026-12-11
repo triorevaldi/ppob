@@ -79,8 +79,8 @@
     <div class="image-size-heading"><div><h2>Image size</h2><p class="hint">Set the selected image's dimensions.</p></div><button type="button" id="closeImageSizeDialog" aria-label="Close">×</button></div>
     <div class="image-size-units"><label for="imageSizeUnit">Measurement</label><select id="imageSizeUnit"><option value="percent">% of original size</option><option value="cm">Centimeters (cm)</option></select></div>
     <div class="image-size-fields">
-      <label>Width <span id="imageWidthUnit">%</span><input id="imageWidth" type="number" min="0.1" step="0.1" required></label>
-      <label>Height <span id="imageHeightUnit">%</span><input id="imageHeight" type="number" min="0.1" step="0.1" required></label>
+      <label>Width <span id="imageWidthUnit">%</span><input id="imageWidth" type="number" min="0.01" step="any" required></label>
+      <label>Height <span id="imageHeightUnit">%</span><input id="imageHeight" type="number" min="0.01" step="any" required></label>
     </div>
     <label class="image-size-lock"><input id="keepAspectRatio" type="checkbox" checked> Keep aspect ratio</label>
     <p class="hint image-size-note" id="imageSizeOriginal"></p>
