@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded',()=>{
-const INCOME_KEY='ppob.income.v1',EXPENSE_KEY='ppob.expense.v1',STOCK_KEY='ppob.stock.v1',SUBSCRIBER_KEY='ppob.subscribers.v1',SUBSCRIPTION_BILL_KEY='ppob.subscriptionBills.v3',SUBSCRIPTION_PAYMENT_KEY='ppob.subscriptionPayments.v2',RECIPE_KEY='ppob.recipes.v1';
-let incomeData=JSON.parse(localStorage.getItem(INCOME_KEY)||'[]'),expenseData=JSON.parse(localStorage.getItem(EXPENSE_KEY)||'[]'),stockData=JSON.parse(localStorage.getItem(STOCK_KEY)||'[]'),subscriberData=JSON.parse(localStorage.getItem(SUBSCRIBER_KEY)||'[]'),subscriptionBills=JSON.parse(localStorage.getItem(SUBSCRIPTION_BILL_KEY)||'[]'),subscriptionPayments=JSON.parse(localStorage.getItem(SUBSCRIPTION_PAYMENT_KEY)||'[]'),customRecipes=JSON.parse(localStorage.getItem(RECIPE_KEY)||'[]'),expenseEditing=null,stockEditing=null,subscriberEditing=null,subscriptionBillEditing=null,incomeSortDesc=true,expenseSortDesc=true,serviceEditing=null,$=x=>document.getElementById(x),fmt=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n),today=()=>{let d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()},monthKey=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},dateISO=s=>{const v=String(s||'').trim();const parts=v.split(v.includes('/')?'/':'-');if(parts.length!==3)return '';let y,m,d;if(v.includes('/')){d=parts[0];m=parts[1];y=parts[2]}else if(parts[0].length===4){y=parts[0];m=parts[1];d=parts[2]}else{d=parts[0];m=parts[1];y=parts[2]}return String(y)+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')},dateInput=s=>{let iso=dateISO(s);if(!iso)return String(s||'');let p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]},dateDisplay=s=>{let iso=dateISO(s);if(!iso)return String(s||'');let p=iso.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})},recordMonth=r=>dateISO(r.date).slice(0,7),chartFmt=n=>{let a=Math.abs(Number(n)),s=a>=1e9?'b':a>=1e6?'m':a>=1e3?'k':'',v=s?(a/(s==='b'?1e9:s==='m'?1e6:1e3)):a;return (Number.isInteger(v)?v:v.toFixed(1).replace(/\\.0$/,''))+s};
+const INCOME_KEY='ppob.income.v1',EXPENSE_KEY='ppob.expense.v1',STOCK_KEY='ppob.stock.v1',SUBSCRIBER_KEY='ppob.subscribers.v1',SUBSCRIPTION_BILL_KEY='ppob.subscriptionBills.v3',SUBSCRIPTION_PAYMENT_KEY='ppob.subscriptionPayments.v2',SUBSCRIPTION_CREDIT_KEY='ppob.subscriptionCredits.v1',RECIPE_KEY='ppob.recipes.v1';
+let incomeData=JSON.parse(localStorage.getItem(INCOME_KEY)||'[]'),expenseData=JSON.parse(localStorage.getItem(EXPENSE_KEY)||'[]'),stockData=JSON.parse(localStorage.getItem(STOCK_KEY)||'[]'),subscriberData=JSON.parse(localStorage.getItem(SUBSCRIBER_KEY)||'[]'),subscriptionBills=JSON.parse(localStorage.getItem(SUBSCRIPTION_BILL_KEY)||'[]'),subscriptionPayments=JSON.parse(localStorage.getItem(SUBSCRIPTION_PAYMENT_KEY)||'[]'),subscriptionCredits=JSON.parse(localStorage.getItem(SUBSCRIPTION_CREDIT_KEY)||'[]'),customRecipes=JSON.parse(localStorage.getItem(RECIPE_KEY)||'[]'),expenseEditing=null,stockEditing=null,subscriberEditing=null,subscriptionBillEditing=null,incomeSortDesc=true,expenseSortDesc=true,serviceEditing=null,$=x=>document.getElementById(x),fmt=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n),today=()=>{let d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()},monthKey=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},dateISO=s=>{const v=String(s||'').trim();const parts=v.split(v.includes('/')?'/':'-');if(parts.length!==3)return '';let y,m,d;if(v.includes('/')){d=parts[0];m=parts[1];y=parts[2]}else if(parts[0].length===4){y=parts[0];m=parts[1];d=parts[2]}else{d=parts[0];m=parts[1];y=parts[2]}return String(y)+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')},dateInput=s=>{let iso=dateISO(s);if(!iso)return String(s||'');let p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]},dateDisplay=s=>{let iso=dateISO(s);if(!iso)return String(s||'');let p=iso.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})},recordMonth=r=>dateISO(r.date).slice(0,7),chartFmt=n=>{let a=Math.abs(Number(n)),s=a>=1e9?'b':a>=1e6?'m':a>=1e3?'k':'',v=s?(a/(s==='b'?1e9:s==='m'?1e6:1e3)):a;return (Number.isInteger(v)?v:v.toFixed(1).replace(/\\.0$/,''))+s};
 let incomeDateAutoValue='';
 function refreshIncomeDateDefault(force=false){
   const input=$('date');
@@ -284,11 +284,17 @@ window.delExpense=id=>{if(confirm('Delete this expense record?')){expenseData=ex
 
 
 function paymentsForBill(id){return subscriptionPayments.filter(p=>p.billId===id)}
-function billPaidTotal(id){return paymentsForBill(id).reduce((sum,p)=>sum+(Number(p.amount)||0),0)}
+function billPaidTotal(id){return paymentsForBill(id).reduce((sum,p)=>sum+(Number(p.appliedAmount??p.amount)||0),0)}
+function subscriberCreditBalance(id){return subscriptionCredits.filter(c=>c.subscriberId===id).reduce((sum,c)=>sum+(Number(c.amount)||0),0)}
+function creditEntryRemaining(entry){return Math.max(0,(Number(entry.amount)||0)+subscriptionCredits.filter(c=>c.creditEntryId===entry.id).reduce((sum,c)=>sum+(Number(c.amount)||0),0))}
+function persistCredit(){localStorage.setItem(SUBSCRIPTION_CREDIT_KEY,JSON.stringify(subscriptionCredits))}
+function canRemovePayment(p){return subscriptionCredits.filter(c=>c.paymentId===p.id&&c.type==='earned').every(c=>creditEntryRemaining(c)>=Number(c.amount||0))}
+function removePaymentAndCredits(p){subscriptionCredits=subscriptionCredits.filter(c=>c.paymentId!==p.id);subscriptionPayments=subscriptionPayments.filter(x=>x.id!==p.id)}
+function applySubscriberCredit(subscriberId,amount,paymentId,date,note){let remaining=amount;const lots=subscriptionCredits.filter(c=>c.subscriberId===subscriberId&&c.type==='earned').sort((a,b)=>String(a.date).localeCompare(String(b.date)));for(const lot of lots){if(remaining<=0)break;const take=Math.min(remaining,creditEntryRemaining(lot));if(take>0){subscriptionCredits.push({id:crypto.randomUUID(),subscriberId,amount:-take,type:'applied',creditEntryId:lot.id,paymentId,date,note:note||''});remaining-=take}}}
 function billBalance(b){return Math.max(0,(Number(b.amount)||0)-billPaidTotal(b.id))}
 function billStatus(b){const paid=billPaidTotal(b.id),amount=Number(b.amount)||0;return paid<=0?'unpaid':paid<amount?'partial':paid===amount?'paid':'overpaid'}
 function subscriberName(id){return subscriberData.find(s=>s.id===id)?.name||'Unknown subscriber'}
-function persistSubscriptions(){localStorage.setItem(SUBSCRIBER_KEY,JSON.stringify(subscriberData));localStorage.setItem(SUBSCRIPTION_BILL_KEY,JSON.stringify(subscriptionBills));localStorage.setItem(SUBSCRIPTION_PAYMENT_KEY,JSON.stringify(subscriptionPayments))}
+function persistSubscriptions(){localStorage.setItem(SUBSCRIBER_KEY,JSON.stringify(subscriberData));localStorage.setItem(SUBSCRIPTION_BILL_KEY,JSON.stringify(subscriptionBills));localStorage.setItem(SUBSCRIPTION_PAYMENT_KEY,JSON.stringify(subscriptionPayments));persistCredit()}
 function resetSubscriberForm(){subscriberEditing=null;$('subscriberEditId').value='';$('subscriberForm').reset();$('subscriberSubmit').textContent='Add subscriber';$('cancelSubscriberEdit').hidden=true}
 function resetSubscriptionBillForm(){subscriptionBillEditing=null;$('subscriptionBillEditId').value='';$('subscriptionBillForm').reset();$('subscriptionBillPeriod').value=$('subscriptionMonth').value||monthKey();$('subscriptionBillSubmit').textContent='Create bill';$('cancelSubscriptionBillEdit').hidden=true;renderSubscriptionChoices();$('subscriptionBillDialogTitle').textContent='Create monthly bill'}
 function renderSubscriptionChoices(){
@@ -296,12 +302,12 @@ function renderSubscriptionChoices(){
  sel.innerHTML='<option value="">Choose subscriber</option>'+all.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+(s.active===false?' (inactive)':'')+'</option>').join('');if(all.some(s=>s.id===prev))sel.value=prev;
  const pay=$('subscriptionPaymentBill'),oldPay=pay.value,open=subscriptionBills.filter(b=>billBalance(b)>0).sort((a,b)=>a.period.localeCompare(b.period)||subscriberName(a.subscriberId).localeCompare(subscriberName(b.subscriberId)));
  pay.innerHTML='<option value="">Choose outstanding bill</option>'+open.map(b=>'<option value="'+esc(b.id)+'">'+esc(subscriberName(b.subscriberId)+' · '+' · '+b.period+' · due '+fmt(billBalance(b)))+'</option>').join('');if(open.some(b=>b.id===oldPay))pay.value=oldPay;
- const chosen=subscriptionBills.find(b=>b.id===pay.value);if(chosen)$('subscriptionPaymentAmount').max=String(billBalance(chosen));else $('subscriptionPaymentAmount').removeAttribute('max');
+ $('subscriptionPaymentAmount').removeAttribute('max');updatePaymentCreditHint()
 }
 function renderSubscriberTable(){
  if(!subscriberData.length){$('subscriberTable').innerHTML='<p class="muted">No subscribers yet. Add a customer above to get started.</p>';return}
- const rows=[...subscriberData].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.phone||'—')+'</td><td>'+subscriptionBills.filter(b=>b.subscriberId===s.id).length+'</td><td><span class="subscription-status '+(s.active===false?'inactive':'active')+'">'+(s.active===false?'Inactive':'Active')+'</span></td><td class="subscription-actions"><button type="button" onclick="editSubscriber(\''+s.id+'\')">Edit</button><button type="button" onclick="toggleSubscriber(\''+s.id+'\')">'+(s.active===false?'Activate':'Deactivate')+'</button></td></tr>').join('');
- $('subscriberTable').innerHTML='<div class="subscription-table-scroll"><table><thead><tr><th>Subscriber</th><th>Phone</th><th>Bills</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ const rows=[...subscriberData].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.phone||'—')+'</td><td>'+subscriptionBills.filter(b=>b.subscriberId===s.id).length+'</td><td class="money">'+fmt(subscriberCreditBalance(s.id))+'</td><td><span class="subscription-status '+(s.active===false?'inactive':'active')+'">'+(s.active===false?'Inactive':'Active')+'</span></td><td class="subscription-actions"><button type="button" onclick="editSubscriber(\''+s.id+'\')">Edit</button><button type="button" onclick="toggleSubscriber(\''+s.id+'\')">'+(s.active===false?'Activate':'Deactivate')+'</button></td></tr>').join('');
+ $('subscriberTable').innerHTML='<div class="subscription-table-scroll"><table><thead><tr><th>Subscriber</th><th>Phone</th><th>Bills</th><th class="money">Available credit</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function renderSubscriptions(){
  const month=$('subscriptionMonth').value||monthKey();if(!subscriptionBillEditing)$('subscriptionBillPeriod').value=month;
@@ -312,7 +318,9 @@ function renderSubscriptions(){
  const rows=filtered.map(b=>{const paid=billPaidTotal(b.id),balance=billBalance(b),status=billStatus(b),label={unpaid:'Unpaid',partial:'Partial',paid:'Paid',overpaid:'Overpaid'}[status]||status;return '<tr><td>'+esc(subscriberName(b.subscriberId))+'</td><td>'+esc(b.period)+'</td><td class="money">'+fmt(b.amount)+'</td><td class="money">'+fmt(paid)+'</td><td class="money">'+fmt(balance)+'</td><td><span class="subscription-status '+status+'">'+label+'</span></td><td class="subscription-actions"><button type="button" onclick="editSubscriptionBill(\''+b.id+'\')">Edit</button><button type="button" onclick="viewSubscriptionPayments(\''+b.id+'\')">History</button><button type="button" class="danger" onclick="deleteSubscriptionBill(\''+b.id+'\')">Delete</button></td></tr>'}).join('');
  $('subscriptionTable').innerHTML=rows?'<div class="subscription-table-scroll"><table><thead><tr><th>Subscriber</th><th>Period</th><th class="money">Bill</th><th class="money">Paid</th><th class="money">Remaining</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted">No bills match this month and filter. Create a bill above to get started.</p>';
  const history=subscriptionPayments.filter(p=>{const bill=subscriptionBills.find(b=>b.id===p.billId);return bill&&bill.period===month}).sort((a,b)=>dateValue(b.date)-dateValue(a.date));
- $('subscriptionPaymentHistory').innerHTML=history.length?'<div class="subscription-table-scroll"><table><thead><tr><th>Payment date</th><th>Subscriber</th><th>Bill period</th><th class="money">Payment</th><th>Note</th><th>Action</th></tr></thead><tbody>'+history.map(p=>{const bill=subscriptionBills.find(b=>b.id===p.billId);return '<tr><td>'+dateDisplay(p.date)+'</td><td>'+esc(subscriberName(bill.subscriberId))+'</td><td>'+esc(bill.period)+'</td><td class="money">'+fmt(p.amount)+'</td><td>'+esc(p.note||'—')+'</td><td><button type="button" class="danger" onclick="deleteSubscriptionPayment(\''+p.id+'\')">Delete</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No payments recorded for bills in this month.</p>';
+ $('subscriptionPaymentHistory').innerHTML=history.length?'<div class="subscription-table-scroll"><table><thead><tr><th>Payment date</th><th>Subscriber</th><th>Bill period</th><th class="money">Cash received</th><th class="money">Applied to bill</th><th>Note</th><th>Action</th></tr></thead><tbody>'+history.map(p=>{const bill=subscriptionBills.find(b=>b.id===p.billId);return '<tr><td>'+dateDisplay(p.date)+'</td><td>'+esc(subscriberName(bill.subscriberId))+'</td><td>'+esc(bill.period)+'</td><td class="money">'+fmt(p.amount)+'</td><td class="money">'+fmt(p.appliedAmount??p.amount)+'</td><td>'+esc(p.note||'—')+'</td><td><button type="button" class="danger" onclick="deleteSubscriptionPayment(\''+p.id+'\')">Delete</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No payments recorded for bills in this month.</p>';
+ const creditHistory=subscriptionCredits.slice().sort((a,b)=>dateValue(b.date)-dateValue(a.date));
+ $('subscriptionCreditHistory').innerHTML=creditHistory.length?'<div class="subscription-table-scroll"><table><thead><tr><th>Date</th><th>Subscriber</th><th>Activity</th><th class="money">Amount</th><th>Note</th></tr></thead><tbody>'+creditHistory.map(c=>'<tr><td>'+dateDisplay(c.date)+'</td><td>'+esc(subscriberName(c.subscriberId))+'</td><td>'+(c.type==='earned'?'Credit added':'Credit applied')+'</td><td class="money">'+fmt(Math.abs(Number(c.amount)||0))+'</td><td>'+esc(c.note||'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No customer credit transactions yet.</p>';
 }
 $('subscriberForm').onsubmit=e=>{e.preventDefault();const name=$('subscriberName').value.trim();if(!name){alert('Enter a subscriber name.');return}const duplicate=subscriberData.find(s=>s.id!==subscriberEditing&&s.active!==false&&s.name.trim().toLocaleLowerCase()===name.toLocaleLowerCase());if(duplicate&&!confirm('An active subscriber with this name already exists. Add another person or household with the same name?'))return;const record={name,phone:$('subscriberPhone').value.trim()};if(subscriberEditing){const i=subscriberData.findIndex(s=>s.id===subscriberEditing);if(i<0){alert('Subscriber not found.');resetSubscriberForm();return}subscriberData[i]={...subscriberData[i],...record}}else subscriberData.push({id:crypto.randomUUID(),...record,active:true,createdAt:new Date().toISOString()});persistSubscriptions();resetSubscriberForm();renderSubscriptions()};
 $('cancelSubscriberEdit').onclick=resetSubscriberForm;
@@ -321,10 +329,12 @@ window.toggleSubscriber=id=>{const s=subscriberData.find(x=>x.id===id);if(!s)ret
 $('subscriptionBillForm').onsubmit=e=>{e.preventDefault();const subscriberId=$('subscriptionBillSubscriber').value,period=$('subscriptionBillPeriod').value,amount=Number($('subscriptionBillAmount').value),currentBill=subscriptionBills.find(b=>b.id===subscriptionBillEditing);if(!subscriberData.some(s=>s.id===subscriberId&&(s.active!==false||(currentBill&&currentBill.subscriberId===subscriberId)))){alert('Choose an active subscriber.');return}if(!/^\d{4}-\d{2}$/.test(period)){alert('Choose a valid billing month.');return}if(!Number.isSafeInteger(amount)||amount<0){alert('Enter a valid whole-rupiah bill amount.');return}const duplicate=subscriptionBills.find(b=>b.id!==subscriptionBillEditing&&b.subscriberId===subscriberId&&b.period===period);if(duplicate){alert('A bill already exists for this subscriber and month. Edit the existing bill instead.');return}const record={subscriberId,period,amount,note:$('subscriptionBillNote').value.trim(),updatedAt:new Date().toISOString()};if(subscriptionBillEditing){const i=subscriptionBills.findIndex(b=>b.id===subscriptionBillEditing);if(i<0){alert('Bill not found.');resetSubscriptionBillForm();return}if(billPaidTotal(subscriptionBillEditing)>amount){alert('Bill amount cannot be less than payments already recorded ('+fmt(billPaidTotal(subscriptionBillEditing))+').');return}subscriptionBills[i]={...subscriptionBills[i],...record}}else subscriptionBills.push({id:crypto.randomUUID(),...record,createdAt:new Date().toISOString()});persistSubscriptions();$('subscriptionBillDialog').close();resetSubscriptionBillForm();renderSubscriptions()};
 $('cancelSubscriptionBillEdit').onclick=resetSubscriptionBillForm;
 window.editSubscriptionBill=id=>{const b=subscriptionBills.find(x=>x.id===id);if(!b)return;subscriptionBillEditing=id;$('subscriptionBillEditId').value=id;$('subscriptionBillSubscriber').value=b.subscriberId;$('subscriptionBillPeriod').value=b.period;$('subscriptionBillAmount').value=b.amount;$('subscriptionBillNote').value=b.note||'';$('subscriptionBillSubmit').textContent='Save bill changes';$('cancelSubscriptionBillEdit').hidden=false;$('subscriptionBillDialogTitle').textContent='Edit monthly bill';$('subscriptionBillDialog').showModal()};
-window.deleteSubscriptionBill=id=>{const b=subscriptionBills.find(x=>x.id===id);if(!b)return;const count=paymentsForBill(id).length;if(!confirm('Delete this bill'+(count?' and its '+count+' payment record(s)':'')+'? This cannot be undone.'))return;subscriptionBills=subscriptionBills.filter(x=>x.id!==id);subscriptionPayments=subscriptionPayments.filter(p=>p.billId!==id);if(subscriptionBillEditing===id)resetSubscriptionBillForm();persistSubscriptions();renderSubscriptions()};
+window.deleteSubscriptionBill=id=>{const b=subscriptionBills.find(x=>x.id===id);if(!b)return;const related=paymentsForBill(id),count=related.length;if(related.some(p=>!canRemovePayment(p))){alert('This bill has overpayment credit that has already been used. Reverse the later credit usage before deleting this bill.');return}if(!confirm('Delete this bill'+(count?' and its '+count+' payment record(s)':'')+'? Any unused credit created by those payments will also be removed. This cannot be undone.'))return;related.forEach(removePaymentAndCredits);subscriptionBills=subscriptionBills.filter(x=>x.id!==id);if(subscriptionBillEditing===id)resetSubscriptionBillForm();persistSubscriptions();renderSubscriptions()};
 window.viewSubscriptionPayments=id=>{const b=subscriptionBills.find(x=>x.id===id);if(!b)return;const history=paymentsForBill(id);alert(history.length?'Payment history for '+subscriberName(b.subscriberId)+' · '+b.period+'\n\n'+history.map(p=>dateDisplay(p.date)+' — '+fmt(p.amount)+(p.note?' ('+p.note+')':'')).join('\n'):'No payments recorded for this bill.')};
-$('subscriptionPaymentForm').onsubmit=e=>{e.preventDefault();const bill=subscriptionBills.find(b=>b.id===$('subscriptionPaymentBill').value),amount=Number($('subscriptionPaymentAmount').value),date=$('subscriptionPaymentDate').value;if(!bill){alert('Choose an outstanding bill.');return}if(!Number.isSafeInteger(amount)||amount<=0){alert('Enter a payment of at least Rp 1.');return}const balance=billBalance(bill);if(amount>balance){alert('Payment exceeds the outstanding balance of '+fmt(balance)+'.');return}if(!dateISO(date)){alert('Enter a valid payment date.');return}subscriptionPayments.push({id:crypto.randomUUID(),billId:bill.id,amount,date,note:$('subscriptionPaymentNote').value.trim(),createdAt:new Date().toISOString()});persistSubscriptions();e.target.reset();$('subscriptionPaymentDate').value=today();$('subscriptionPaymentDialog').close();renderSubscriptions()};
-$('subscriptionPaymentBill').onchange=()=>{const b=subscriptionBills.find(x=>x.id===$('subscriptionPaymentBill').value);if(b)$('subscriptionPaymentAmount').max=String(billBalance(b));else $('subscriptionPaymentAmount').removeAttribute('max')};
+function updatePaymentCreditHint(){const bill=subscriptionBills.find(b=>b.id===$('subscriptionPaymentBill').value),hint=$('subscriptionPaymentCreditHint'),use=$('subscriptionPaymentUseCredit');if(!hint||!use)return;const balance=bill?billBalance(bill):0,credit=bill?subscriberCreditBalance(bill.subscriberId):0;hint.textContent=bill?'Available customer credit: '+fmt(credit)+(use.checked?' · will apply up to '+fmt(Math.min(balance,credit)):' · not applied'):'Choose a bill to see customer credit.'}
+$('subscriptionPaymentForm').onsubmit=e=>{e.preventDefault();const bill=subscriptionBills.find(b=>b.id===$('subscriptionPaymentBill').value),amount=Number($('subscriptionPaymentAmount').value),date=$('subscriptionPaymentDate').value,useCredit=$('subscriptionPaymentUseCredit').checked;if(!bill){alert('Choose an outstanding bill.');return}if(!Number.isSafeInteger(amount)||amount<0){alert('Enter a valid whole-rupiah cash payment (zero is allowed when using customer credit).');return}if(amount===0&&!useCredit){alert('Enter a cash payment or select Use available customer credit.');return}if(!dateISO(date)){alert('Enter a valid payment date.');return}const balance=billBalance(bill),creditUsed=useCredit?Math.min(balance,subscriberCreditBalance(bill.subscriberId)):0,cashApplied=Math.min(amount,Math.max(0,balance-creditUsed)),excess=amount-cashApplied,paymentId=crypto.randomUUID(),note=$('subscriptionPaymentNote').value.trim();if(amount===0&&creditUsed===0){alert('This subscriber has no available credit to apply.');return}subscriptionPayments.push({id:paymentId,billId:bill.id,amount,appliedAmount:cashApplied+creditUsed,creditUsed,date,note,createdAt:new Date().toISOString()});if(creditUsed>0)applySubscriberCredit(bill.subscriberId,creditUsed,paymentId,date,'Applied to bill '+bill.period+(note?' · '+note:''));if(excess>0)subscriptionCredits.push({id:crypto.randomUUID(),subscriberId:bill.subscriberId,amount:excess,type:'earned',paymentId,billId:bill.id,date,note:'Overpayment from '+bill.period+(note?' · '+note:'' )});persistSubscriptions();e.target.reset();$('subscriptionPaymentDate').value=today();$('subscriptionPaymentDialog').close();renderSubscriptions()};
+$('subscriptionPaymentBill').onchange=()=>{const b=subscriptionBills.find(x=>x.id===$('subscriptionPaymentBill').value);$('subscriptionPaymentAmount').value=b?String(billBalance(b)):'';updatePaymentCreditHint()};
+$('subscriptionPaymentUseCredit').onchange=()=>{const b=subscriptionBills.find(x=>x.id===$('subscriptionPaymentBill').value);if(b&&$('subscriptionPaymentUseCredit').checked)$('subscriptionPaymentAmount').value=String(Math.max(0,billBalance(b)-Math.min(billBalance(b),subscriberCreditBalance(b.subscriberId))));updatePaymentCreditHint()};
 $('subscriptionMonth').onchange=()=>{if(!subscriptionBillEditing)$('subscriptionBillPeriod').value=$('subscriptionMonth').value||monthKey();renderSubscriptions()};
 let subscriptionStatusFilter='all';$('subscriptionStatusTabs').addEventListener('click',e=>{const tab=e.target.closest('[data-status]');if(!tab)return;subscriptionStatusFilter=tab.dataset.status;document.querySelectorAll('#subscriptionStatusTabs [data-status]').forEach(button=>{const active=button===tab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});renderSubscriptions()});
 $('subscriptionPaymentDate').value=today();$('subscriptionMonth').value=monthKey();$('subscriptionBillPeriod').value=monthKey();
@@ -333,7 +343,7 @@ $('openCreateBill').onclick=()=>{resetSubscriptionBillForm();$('subscriptionBill
 $('openRecordPayment').onclick=()=>{renderSubscriptionChoices();$('subscriptionPaymentDate').value=today();$('subscriptionPaymentDialog').showModal()};
 $('subscriptionPaymentBill').addEventListener('change',()=>{const bill=subscriptionBills.find(b=>b.id===$('subscriptionPaymentBill').value);$('subscriptionPaymentAmount').value=bill?String(billBalance(bill)):'';});
 document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.closeDialog).close()));
-window.deleteSubscriptionPayment=id=>{const p=subscriptionPayments.find(x=>x.id===id);if(!p||!confirm('Delete this payment record? The bill balance will increase accordingly.'))return;subscriptionPayments=subscriptionPayments.filter(x=>x.id!==id);persistSubscriptions();renderSubscriptions()};
+window.deleteSubscriptionPayment=id=>{const p=subscriptionPayments.find(x=>x.id===id);if(!p)return;if(!canRemovePayment(p)){alert('This payment generated customer credit that has already been used. Reverse the later credit usage before deleting this payment.');return}if(!confirm('Delete this payment record? The bill balance will increase and any unused credit created by it will be removed.'))return;removePaymentAndCredits(p);persistSubscriptions();renderSubscriptions()};
 
 function renderStock(){
   updateStockItemChoices();
@@ -446,7 +456,7 @@ function downloadJSON(data,filename){
 function exportAllData(){
   const backup={
     app:'PPOB',
-    formatVersion:4,
+    formatVersion:5,
     exportedAt:new Date().toISOString(),
     data:{
       ppob:{
@@ -456,6 +466,7 @@ function exportAllData(){
         subscribers:subscriberData,
         subscriptionBills,
         subscriptionPayments,
+        subscriptionCredits,
         recipes:customRecipes,
         miscMarks
       },
@@ -482,7 +493,7 @@ function validatePPOBData(data,version){
   if(!isObject(data))throw new Error('PPOB backup data is missing or invalid.');
   const required=['income','expenses','stock'];
   for(const key of required)if(!Array.isArray(data[key]))throw new Error('Invalid PPOB backup: '+key+' must be an array.');
-  for(const key of ['subscribers','subscriptionBills','subscriptionPayments','recipes']){
+  for(const key of ['subscribers','subscriptionBills','subscriptionPayments','subscriptionCredits','recipes']){
     if(data[key]!==undefined&&!Array.isArray(data[key]))throw new Error('Invalid PPOB backup: '+key+' must be an array.');
   }
   if(data.miscMarks!==undefined&&!isObject(data.miscMarks))throw new Error('Invalid PPOB backup: Miscellaneous calendar data must be an object.');
@@ -493,6 +504,7 @@ function validatePPOBData(data,version){
     subscribers:version>=3?(data.subscribers||[]):[],
     subscriptionBills:version>=3?(data.subscriptionBills||[]):[],
     subscriptionPayments:version>=3?(data.subscriptionPayments||[]):[],
+    subscriptionCredits:version>=5?(data.subscriptionCredits||[]):[],
     recipes:data.recipes||[],
     miscMarks:data.miscMarks||{}
   };
@@ -505,6 +517,7 @@ function writeBackupStorage(snapshot){
     [SUBSCRIBER_KEY,snapshot.subscribers],
     [SUBSCRIPTION_BILL_KEY,snapshot.subscriptionBills],
     [SUBSCRIPTION_PAYMENT_KEY,snapshot.subscriptionPayments],
+    [SUBSCRIPTION_CREDIT_KEY,snapshot.subscriptionCredits||[]],
     [RECIPE_KEY,snapshot.recipes],
     [MISC_MARKS_KEY,snapshot.miscMarks],
     ['customers',snapshot.customers]
@@ -522,17 +535,17 @@ async function importAllData(event){
   try{
     const parsed=JSON.parse(await file.text());
     let snapshot,customerOnly=false,customerMerge=false,summary='';
-    if(parsed&&parsed.app==='PPOB'&&parsed.formatVersion===4){
+    if(parsed&&parsed.app==='PPOB'&&[4,5].includes(parsed.formatVersion)){
       if(!isObject(parsed.data)||!isObject(parsed.data.ppob)||!isObject(parsed.data.subscriptionPrintout))throw new Error('This full PPOB backup is incomplete.');
-      const p=validatePPOBData(parsed.data.ppob,4);
+      const p=validatePPOBData(parsed.data.ppob,parsed.formatVersion);
       const customers=validateCustomerMap(parsed.data.subscriptionPrintout.customers);
       snapshot={...p,customers};
-      summary='Income: '+p.income.length+' · Expenses: '+p.expenses.length+' · Stock items: '+p.stock.length+' · Subscribers: '+p.subscribers.length+' · Bills: '+p.subscriptionBills.length+' · Payments: '+p.subscriptionPayments.length+' · Calendar marks: '+Object.keys(p.miscMarks).length+' · Printout customers: '+Object.keys(customers).length;
+      summary='Income: '+p.income.length+' · Expenses: '+p.expenses.length+' · Stock items: '+p.stock.length+' · Subscribers: '+p.subscribers.length+' · Bills: '+p.subscriptionBills.length+' · Payments: '+p.subscriptionPayments.length+' · Credit entries: '+p.subscriptionCredits.length+' · Calendar marks: '+Object.keys(p.miscMarks).length+' · Printout customers: '+Object.keys(customers).length;
     }else if(parsed&&parsed.app==='PPOB'&&[1,2,3].includes(parsed.formatVersion)){
       const p=validatePPOBData({
         income:parsed.income,expenses:parsed.expenses,stock:parsed.stock,
         subscribers:parsed.subscribers,subscriptionBills:parsed.subscriptionBills,
-        subscriptionPayments:parsed.subscriptionPayments,recipes:parsed.recipes,
+        subscriptionPayments:parsed.subscriptionPayments,subscriptionCredits:[],recipes:parsed.recipes,
         miscMarks:parsed.miscMarks===undefined?JSON.parse(localStorage.getItem(MISC_MARKS_KEY)||'{}'):parsed.miscMarks
       },parsed.formatVersion);
       snapshot={...p,customers:validateCustomerMap(JSON.parse(localStorage.getItem('customers')||'{}'))};
@@ -557,7 +570,7 @@ async function importAllData(event){
       writeBackupStorage(snapshot);
       incomeData=snapshot.income;expenseData=snapshot.expenses;stockData=snapshot.stock;
       subscriberData=snapshot.subscribers;subscriptionBills=snapshot.subscriptionBills;
-      subscriptionPayments=snapshot.subscriptionPayments;customRecipes=snapshot.recipes;
+      subscriptionPayments=snapshot.subscriptionPayments;subscriptionCredits=snapshot.subscriptionCredits||[];customRecipes=snapshot.recipes;
       miscMarks=snapshot.miscMarks;
       migrateLegacyServicesToCustom();normalizeIncomeRecords();
       localStorage.setItem(INCOME_KEY,JSON.stringify(incomeData));
