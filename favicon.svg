@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+ <linearGradient id="body" x2="0" y2="1"><stop stop-color="#34363c"/><stop offset="1" stop-color="#111216"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0a0"/><stop offset=".28" stop-color="#e9b83e"/><stop offset=".62" stop-color="#a96d12"/><stop offset="1" stop-color="#f6d66b"/></linearGradient>
+ <linearGradient id="flap" x2="0" y2="1"><stop stop-color="#303239"/><stop offset="1" stop-color="#17181d"/></linearGradient>
+</defs>
+<path d="M22 14V10a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v4h-4v-4a1 1 0 0 0-1-1H27a1 1 0 0 0-1 1v4z" fill="url(#gold)"/>
+<path d="M24 14h16v-4a4 4 0 0 0-4-4H28a4 4 0 0 0-4 4z" fill="#202126" stroke="#a97820" stroke-width="1.2"/>
+<rect x="6" y="15" width="52" height="43" rx="5.5" fill="url(#body)" stroke="#08090c" stroke-width="1.2"/>
+<path d="M7 20a5 5 0 0 1 5-5h40a5 5 0 0 1 5 5v13c0 5-5 8-25 12C12 41 7 38 7 33z" fill="url(#flap)" stroke="#08090c" stroke-width="1"/>
+<path d="M8 32c2 6 9 9 24 12 15-3 22-6 24-12" fill="none" stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M12 39v13a2 2 0 0 0 2 2h36a2 2 0 0 0 2-2V39" fill="none" stroke="#45464b" stroke-width="1.2" opacity=".75"/>
+<rect x="27" y="38" width="10" height="12" rx="3" fill="url(#gold)" stroke="#8e5d12" stroke-width=".8"/>
+<path d="M28 40h8" stroke="#fff0a0" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
