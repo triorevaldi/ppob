@@ -345,7 +345,22 @@ $('openRecordPayment').onclick=()=>{renderSubscriptionChoices();$('subscriptionP
 document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.closeDialog).close()));
 window.deleteSubscriptionPayment=id=>{const p=subscriptionPayments.find(x=>x.id===id);if(!p)return;if(!canRemovePayment(p)){alert('This payment generated customer credit that has already been used. Reverse the later credit usage before deleting this payment.');return}if(!confirm('Delete this payment record? The bill balance will increase and any unused credit created by it will be removed.'))return;removePaymentAndCredits(p);persistSubscriptions();renderSubscriptions()};
 
+function updateLowStockBadge(){
+  const count=stockData.filter(r=>{
+    const qty=Number(r.qty)||0,stock=Number(r.stock??r.currentStock??0);
+    const base=Number(r.stockPctBase)>0?Number(r.stockPctBase):qty;
+    return (base>0?stock/base*100:0)<10;
+  }).length;
+  const badge=$('lowStockBadge');
+  if(!badge)return;
+  badge.hidden=count===0;
+  badge.textContent=count>99?'99+':String(count);
+  const label=count+' low-stock '+(count===1?'item':'items');
+  $('bs').title=count?'Stock Manager — '+label:'Stock Manager';
+  $('bs').setAttribute('aria-label',count?'Stock Manager, '+label:'Stock Manager');
+}
 function renderStock(){
+  updateLowStockBadge();
   updateStockItemChoices();
   if(!stockData.length){$('stockTable').innerHTML='<p class="muted">No stock records yet.</p>';return}
   let rows=stockData.map(r=>{
