@@ -463,3 +463,10 @@ th,td {
 .tool-app-label{max-width:116px;font-size:13px;font-weight:600;line-height:1.35}
 .tools-back-link{margin:0 0 14px;padding:8px 12px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;cursor:pointer}
 @media(max-width:520px){.tools-app-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tool-app-icon{width:min(100px,100%);height:auto;aspect-ratio:1;border-radius:18px;font-size:clamp(38px,12vw,52px)}.tool-app-label{font-size:12px}}
+
+/* Sidebar notice for items below the existing 10% stock threshold */
+.nav-item{position:relative}
+.nav-alert-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-left:auto;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px #111827}
+.nav-alert-badge[hidden]{display:none}
+.sidebar.collapsed .nav-alert-badge{position:absolute;top:4px;right:4px;margin:0;min-width:17px;height:17px;padding:0 4px;font-size:10px}
+@media(max-width:800px){.sidebar .nav-alert-badge{position:absolute;top:4px;right:4px;margin:0;min-width:17px;height:17px;padding:0 4px;font-size:10px}}
